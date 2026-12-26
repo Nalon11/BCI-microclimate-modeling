@@ -1,0 +1,65 @@
+# R, local environment, credentials and operating-system artifacts
+.Rhistory
+.RData
+.Ruserdata
+.Rproj.user/
+.Renviron
+.env
+*.Rout
+renv/library/
+renv/staging/
+renv/cache/
+.DS_Store
+Thumbs.db
+
+# Track only the explicitly named project inputs and documentation.
+# Third-party data are for private staging until redistribution rights are confirmed.
+data/*
+!data/README.md
+!data/SOURCES.md
+!data/INPUT_MANIFEST.csv
+!data/weather/
+data/weather/*
+!data/weather/cl.data.rds
+!data/spatial/
+data/spatial/*
+!data/spatial/predictors/
+data/spatial/predictors/*
+!data/spatial/predictors/CanopyHeightSD.tif
+!data/spatial/predictors/CanopyHeight_10.tif
+!data/spatial/predictors/CanopyHeight_100.tif
+!data/spatial/predictors/Closure20m.tif
+!data/spatial/predictors/Closure35m.tif
+!data/spatial/predictors/Closure5m.tif
+!data/spatial/predictors/Eastness.tif
+!data/spatial/predictors/EdgeDist.tif
+!data/spatial/predictors/Elevation.tif
+!data/spatial/predictors/ForestAge.tif
+!data/spatial/predictors/Northness.tif
+!data/spatial/predictors/Roughness.tif
+!data/spatial/predictors/Slope.tif
+!data/spatial/predictors/StreamDist.tif
+!data/spatial/predictors/TPI_1.tif
+!data/spatial/predictors/TPI_50.tif
+!data/spatial/predictors/TWI.tif
+!data/spatial/predictors/ForestAge_lookup.csv
+!data/spatial/boundary/
+data/spatial/boundary/*
+!data/spatial/boundary/BCIshape.dbf
+!data/spatial/boundary/BCIshape.prj
+!data/spatial/boundary/BCIshape.shp
+!data/spatial/boundary/BCIshape.shx
+!data/microclimate/
+data/microclimate/*
+!data/microclimate/attributes/
+data/microclimate/attributes/*
+!data/microclimate/attributes/location_scheme_lookup_final.csv
+
+# Local copies of Smithsonian observations, weekly benchmark, raw logger
+# exports and newly generated processed tables are deliberately not tracked.
+# Download the published observations/weekly data from DOI 10.60635/C36W61.
+
+# Generated objects, fitted models, downloaded maps, predictions and figures
+intermediate/
+models/
+outputs/
