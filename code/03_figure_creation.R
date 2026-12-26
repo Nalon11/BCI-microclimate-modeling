@@ -4,25 +4,9 @@
 # the saved data and model objects. Run code/01_data_cleaning_and_manipulation.R and
 # code/02_modeling.R first.
 #
-# -----------------------------------------------------------------------------
-# EDITS APPLIED (draft 7). Search for "EDIT:" to find each one.
-#   1. Exposure-hour naming        -> response_labels + surface_figure_metadata
-#   2. Label capitalisation        -> lower_first() helper, model_labels
-#   3. "Other" legend key removed  -> assign_predictor_group + both fill scales
-#   4. Rug on fitted responses     -> Figure 6 block
-#   5. Figure 2 historical range   -> sampling period now EXCLUDED
-#   6. Metric-class palette        -> Figure 7 colour scale
-#   7. Wet-season median VPD excluded from interpretive figures and maps;
-#      all fitted models, performance summaries and supplemental tables retained.
-#
-# NOTE ON FIGURE NUMBERING: this script's internal numbers do not match the
-# manuscript. Figure 4 here = manuscript Figure 7; Figure 5 = ms Figure 8;
-# Figure 6 = ms Figure 9; Figure 7 = ms Figure 10. Figure 2 matches.
-#
-# D8 revisions: standardized exposure labels, repaired LMM summaries,
-# aligned all IQR coefficients for Figure 10 only, and ordered forest ages.
-# Existing output filenames and model identifiers are retained.
-# -----------------------------------------------------------------------------
+# Figures are identified by the numbering in the manuscript and supplement.
+# Figure 1A and 1C are exported as map panels; Figure 1B is a field photograph.
+# The full Figure 1 composite is assembled outside this R script.
 
 options(stringsAsFactors = FALSE)
 
@@ -35,7 +19,6 @@ suppressPackageStartupMessages({
   library(viridis)
   library(forcats)
   library(tidytext)
-  library(corrplot)
   library(lme4)
   library(lmerTest)
   library(broom.mixed)
@@ -49,7 +32,6 @@ table_dir        <- here("outputs", "tables")
 prediction_dir   <- here("outputs", "prediction_rasters")
 map_cache_dir    <- file.path(intermediate_dir, "map_cache")
 surface_figure_dir <- file.path(figure_dir, "prediction_surfaces")
-predictor_figure_dir <- file.path(figure_dir, "predictor_maps")
 
 invisible(lapply(
   c(
@@ -57,8 +39,7 @@ invisible(lapply(
     table_dir,
     prediction_dir,
     map_cache_dir,
-    surface_figure_dir,
-    predictor_figure_dir
+    surface_figure_dir
   ),
   dir.create,
   recursive = TRUE,
@@ -88,12 +69,10 @@ required_data_objects <- c(
   "microclimate_model_data",
   "cl_data_raw",
   "sampling_dates",
-  "logger_location_summary",
   "pred_stack",
   "island_boundary",
   "combined_stack_dry_avg_weather",
   "combined_stack_wet_avg_weather",
-  "spatial_predictor_vars",
   "weather_predictor_vars"
 )
 required_model_objects <- c(
@@ -133,7 +112,6 @@ if (length(missing_model_objects) > 0) {
 microclimate_model_data <- data_objects$microclimate_model_data
 cl_data_raw             <- data_objects$cl_data_raw
 sampling_dates          <- data_objects$sampling_dates
-logger_location_summary <- data_objects$logger_location_summary
 pred_stack <- terra::unwrap(
   data_objects$pred_stack
 )
@@ -160,7 +138,6 @@ message(
   terra::nlyr(combined_stack_wet), " wet layers."
 )
 
-spatial_predictor_vars  <- data_objects$spatial_predictor_vars
 weather_predictor_vars  <- data_objects$weather_predictor_vars
 
 model_grid             <- model_objects$model_grid
@@ -188,8 +165,7 @@ if (length(edge_elevation_lmm_results) != expected_lmm_model_count) {
   )
 }
 
-# EDIT 1: canonical display names. Internal response identifiers are unchanged.
-# Use these labels for figure axes, exposure-map titles, and manuscript tables.
+# Display labels for the manuscript figures and tables.
 response_labels <- c(
   mean_Temp = "Mean temperature",
   max_Temp = "Maximum temperature",
@@ -218,11 +194,7 @@ label_response <- function(response) {
   out
 }
 
-# EDIT 2: label capitalisation. Pasting a capitalised season onto an already
-# capitalised metric produced "Dry Mean temperature". Lower-casing the first
-# character naively would break the acronym-initial labels ("VPD IQR" ->
-# "vPD IQR"), so only lower-case when the first word is not an all-caps
-# acronym.
+# Use sentence case while preserving initial acronyms.
 lower_first <- function(x) {
   first_word <- sub("^(\\S+).*$", "\\1", x)
   is_acronym_initial <- grepl("^[A-Z]{2,}", first_word)
@@ -233,8 +205,9 @@ lower_first <- function(x) {
   )
 }
 
-# EDIT 7: Exclude this response from interpretive figures only.
-# Do not filter the saved model grid, coefficients or performance tables.
+# Wet-season median VPD had poor cross-validated performance (Table 2).
+# Retain the fitted model and numerical results, but omit it from
+# interpretive figures and spatial prediction maps.
 excluded_figure_models <- c("Wet_median_VPD")
 
 model_order <- paste(
@@ -274,10 +247,7 @@ topographic_predictors <- c(
   "EdgeDist"
 )
 
-# EDIT 3: the "Other" legend key. The empty key appeared because the factor
-# carried an "Other" level and both fill scales used drop = FALSE. The catch-all
-# below is kept as a guard but now fails loudly: an unclassified predictor is a
-# typo in one of the group vectors, not a category to plot.
+# Define the four predictor groups used in Figures 7 and 8.
 predictor_group_levels <- c(
   "Temporal weather",
   "Vegetation structure",
@@ -318,8 +288,7 @@ check_predictor_groups <- function(predictors) {
 
 check_predictor_groups(unique(all_relative_influence$predictor))
 
-# Export model summaries generated from the fitted objects in 02_modeling.R.
-# Preserve the raw summary export and create a manuscript-labeled copy.
+# Table 2 source data and numerical model summaries.
 write_csv(
   all_cv_summaries_with_moran,
   file.path(table_dir, "brt_cross_validation_summary.csv")
@@ -349,7 +318,7 @@ write_csv(
 )
 
 # =============================================================================
-# 1. Figure 4 (= manuscript Figure 7): predictor-group relative influence
+# Figure 7: predictor-group relative influence
 # =============================================================================
 
 ri_grouped <- all_relative_influence %>%
@@ -405,7 +374,6 @@ ri_faceted <- bind_rows(
         "Spatial predictors only"
       )
     ),
-    # EDIT 3: "Other" removed from the level set.
     predictor_group = factor(
       predictor_group,
       levels = predictor_group_levels
@@ -413,7 +381,7 @@ ri_faceted <- bind_rows(
   ) %>%
   droplevels()
 
-figure4_relative_influence <- ggplot(
+figure7_relative_influence <- ggplot(
   ri_faceted,
   aes(
     x = model,
@@ -428,8 +396,6 @@ figure4_relative_influence <- ggplot(
   ) +
   facet_wrap(~ figure_panel, ncol = 1) +
   scale_x_discrete(labels = model_labels) +
-  # EDIT 3: limits pins the legend to the four real groups; drop = TRUE stops an
-  # unused level from reappearing.
   scale_fill_manual(
     values = predictor_group_colors,
     limits = predictor_group_levels,
@@ -447,25 +413,25 @@ figure4_relative_influence <- ggplot(
     legend.position = "right"
   )
 
-print(figure4_relative_influence)
+print(figure7_relative_influence)
 
 ggsave(
-  file.path(figure_dir, "Figure4_predictor_group_influence.png"),
-  figure4_relative_influence,
+  file.path(figure_dir, "Figure7_predictor_group_influence.png"),
+  figure7_relative_influence,
   width = 11,
   height = 9,
   dpi = 300
 )
 
 ggsave(
-  file.path(figure_dir, "Figure4_predictor_group_influence.pdf"),
-  figure4_relative_influence,
+  file.path(figure_dir, "Figure7_predictor_group_influence.pdf"),
+  figure7_relative_influence,
   width = 11,
   height = 9
 )
 
 # =============================================================================
-# 2. Figure 5 (= manuscript Figure 8): individual spatial-predictor influence
+# Figure 8: individual spatial-predictor influence
 # =============================================================================
 
 ri_individual <- all_relative_influence %>%
@@ -497,7 +463,7 @@ ri_spatial_individual <- ri_individual %>%
   ) %>%
   ungroup()
 
-# Retain the all-model summary for the supplemental results/archival export.
+# Summarize spatial relative influence across response metrics.
 summarize_spatial_importance <- function(dat) {
   dat %>%
     group_by(
@@ -528,7 +494,7 @@ spatial_importance_by_metric <- summarize_spatial_importance(
   ri_spatial_individual
 )
 
-# Figure 8: omit the poorly predictive response BEFORE averaging and ranking.
+# Exclude wet-season median VPD before averaging and ranking.
 spatial_importance_for_figure <- ri_spatial_individual %>%
   filter(!model %in% excluded_figure_models) %>%
   summarize_spatial_importance()
@@ -584,9 +550,8 @@ plot_data <- spatial_importance_for_figure %>%
     )
   )
 
-# The panels show the twelve most influential spatial predictors, not all
-# eighteen - the caption should say so.
-figure5_spatial_influence <- ggplot(
+# Select the 12 most influential spatial predictors in each response group.
+figure8_spatial_influence <- ggplot(
   plot_data,
   aes(
     x = mean_spatial_influence,
@@ -601,8 +566,6 @@ figure5_spatial_influence <- ggplot(
     ncol = 1
   ) +
   scale_y_reordered() +
-  # EDIT 3: same treatment here. Temporal weather is filtered out upstream, so
-  # limits covers only the three groups that can appear.
   scale_fill_manual(
     values = predictor_group_colors,
     limits = setdiff(predictor_group_levels, "Temporal weather"),
@@ -619,19 +582,19 @@ figure5_spatial_influence <- ggplot(
     legend.position = "right"
   )
 
-print(figure5_spatial_influence)
+print(figure8_spatial_influence)
 
 ggsave(
-  file.path(figure_dir, "Figure5_spatial_predictor_influence.png"),
-  figure5_spatial_influence,
+  file.path(figure_dir, "Figure8_spatial_predictor_influence.png"),
+  figure8_spatial_influence,
   width = 8,
   height = 10,
   dpi = 300
 )
 
 ggsave(
-  file.path(figure_dir, "Figure5_spatial_predictor_influence.pdf"),
-  figure5_spatial_influence,
+  file.path(figure_dir, "Figure8_spatial_predictor_influence.pdf"),
+  figure8_spatial_influence,
   width = 8,
   height = 10
 )
@@ -641,14 +604,14 @@ write_csv(
   file.path(table_dir, "spatial_predictor_influence_by_metric.csv")
 )
 
-# Separate export reproduces the manuscript Figure 8 averages.
+# Export the plotted Figure 8 averages.
 write_csv(
   spatial_importance_for_figure,
   file.path(table_dir, "spatial_predictor_influence_by_metric_figure8.csv")
 )
 
 # =============================================================================
-# 3. Figure 6 (= manuscript Figure 9): selected fitted BRT relationships
+# Figure 9: selected fitted BRT relationships
 # =============================================================================
 
 selected_partial_responses <- tribble(
@@ -704,7 +667,7 @@ make_partial_response <- function(
   model <- model_result$final_model
   dat <- model_result$model_data
   model_predictors <- model$gbm.call$predictor.names
-  
+
   if (!predictor %in% model_predictors) {
     stop(
       "Predictor ", predictor,
@@ -712,19 +675,19 @@ make_partial_response <- function(
       model_result$Season, "_", model_result$response
     )
   }
-  
+
   reference_data <- make_reference_row(
     dat,
     model_predictors
   )
-  
+
   if (is.numeric(dat[[predictor]])) {
     predictor_sequence <- seq(
       quantile(dat[[predictor]], 0.02, na.rm = TRUE),
       quantile(dat[[predictor]], 0.98, na.rm = TRUE),
       length.out = n_points
     )
-    
+
     new_data <- reference_data[
       rep(1, n_points),
       ,
@@ -742,7 +705,7 @@ make_partial_response <- function(
     ]
     new_data[[predictor]] <- predictor_sequence
   }
-  
+
   for (variable in names(new_data)) {
     if (is.factor(dat[[variable]])) {
       new_data[[variable]] <- factor(
@@ -751,14 +714,14 @@ make_partial_response <- function(
       )
     }
   }
-  
+
   fitted_values <- predict(
     model,
     newdata = data.frame(new_data),
     n.trees = model$gbm.call$best.trees,
     type = "response"
   )
-  
+
   tibble(
     predictor = predictor,
     predictor_value = new_data[[predictor]],
@@ -780,16 +743,9 @@ partial_response_data <- pmap_dfr(
   }
 )
 
-# EDIT 4: rug showing where the data actually are.
-#
-# Built from the 56 UNIQUE LOGGER LOCATIONS, not the 1,625 logger-weeks. These
-# predictors are static per location, so using logger-weeks would weight the rug
-# by sampling effort (which ranges ~10-100 weeks per location) and would
-# overstate density at the ad hoc sites.
-#
-# Rug values are clipped to each panel's plotted range so that adding the rug
-# does not change any axis limits - make_partial_response() already trims the
-# fitted sequence to the 2nd-98th percentile of the logger-week distribution.
+# Rug marks represent unique logger locations rather than logger-weeks,
+# so sampling effort does not weight the displayed spatial distribution.
+# Restrict rug marks to each panel's plotted 2nd–98th percentile range.
 
 logger_predictor_values <- microclimate_model_data %>%
   distinct(Location_ID, .keep_all = TRUE) %>%
@@ -831,7 +787,7 @@ rug_data <- selected_partial_responses %>%
     predictor_value <= x_max
   )
 
-figure6_fitted_responses <- ggplot(
+figure9_fitted_responses <- ggplot(
   partial_response_data,
   aes(
     x = predictor_value,
@@ -872,19 +828,19 @@ figure6_fitted_responses <- ggplot(
     axis.title = element_text(size = 11)
   )
 
-print(figure6_fitted_responses)
+print(figure9_fitted_responses)
 
 ggsave(
-  file.path(figure_dir, "Figure6_fitted_BRT_relationships.png"),
-  figure6_fitted_responses,
+  file.path(figure_dir, "Figure9_fitted_BRT_relationships.png"),
+  figure9_fitted_responses,
   width = 10,
   height = 8,
   dpi = 300
 )
 
 ggsave(
-  file.path(figure_dir, "Figure6_fitted_BRT_relationships.pdf"),
-  figure6_fitted_responses,
+  file.path(figure_dir, "Figure9_fitted_BRT_relationships.pdf"),
+  figure9_fitted_responses,
   width = 10,
   height = 8
 )
@@ -900,7 +856,7 @@ write_csv(
 )
 
 # ============================================================
-# SUPPLEMENTAL ANALYSIS: TERRAIN ASPECT AND FOREST STRUCTURE
+# Figures S12 and S13: terrain aspect and forest structure
 # ============================================================
 
 library(tidyverse)
@@ -908,7 +864,7 @@ library(gbm)
 library(here)
 
 # ------------------------------------------------------------
-# 1. Load saved objects and establish settings
+# Load saved objects and establish settings
 # ------------------------------------------------------------
 
 if (!exists("microclimate_model_data")) {
@@ -981,7 +937,7 @@ aspect_theme <- theme_classic(base_size = 13) +
   )
 
 # ------------------------------------------------------------
-# 2. Prepare unique sampling location data
+# Prepare unique sampling location data
 # ------------------------------------------------------------
 
 aspect_sites <- microclimate_model_data %>%
@@ -1001,13 +957,13 @@ aspect_sites <- microclimate_model_data %>%
   ) %>%
   mutate(
     Age = as.character(ForestAge),
-    
+
     radius = sqrt(Northness^2 + Eastness^2),
-    
+
     Aspect = (
       atan2(Eastness, Northness) * 180 / pi
     ) %% 360,
-    
+
     Direction = factor(
       compass_labels[
         floor((Aspect + 22.5) / 45) %% 8 + 1
@@ -1025,126 +981,16 @@ message(
   n_distinct(aspect_sites$Location_ID)
 )
 
-# ------------------------------------------------------------
-# 3. Summarize potential collinearity
-# ------------------------------------------------------------
-
-aspect_age_summary <- aspect_sites %>%
-  group_by(Direction, Age) %>%
-  summarise(
-    n_locations = n(),
-    median_canopy_100 = median(CanopyHeight_100),
-    median_canopy_10 = median(CanopyHeight_10),
-    .groups = "drop"
-  )
-
-aspect_correlations <- aspect_sites %>%
-  dplyr::select(
-    Northness,
-    Eastness,
-    CanopyHeight_10,
-    CanopyHeight_100
-  ) %>%
-  cor(method = "spearman")
-
-print(aspect_age_summary, n = Inf)
-print(round(aspect_correlations, 3))
-
+# Export the site-level inputs used for the aspect calculations.
 write_csv(
   aspect_sites,
   file.path(aspect_dir, "Aspect_sampling_locations.csv")
 )
 
-write_csv(
-  aspect_age_summary,
-  file.path(aspect_dir, "Aspect_forest_age_summary.csv")
-)
-
-write.csv(
-  aspect_correlations,
-  file.path(aspect_dir, "Aspect_canopy_correlations.csv")
-)
-
-# ------------------------------------------------------------
-# 4. Figure B: Aspect and forest age
-# ------------------------------------------------------------
-
 forest_age_order <- c("Oldest", "Older", "Young", "Younger", "Youngest")
 
-p_aspect_age <- ggplot(
-  aspect_sites %>% mutate(Age = factor(Age, levels = forest_age_order)),
-  aes(
-    x = Eastness,
-    y = Northness,
-    color = CanopyHeight_100
-  )
-) +
-  geom_hline(yintercept = 0, color = "grey80") +
-  geom_vline(xintercept = 0, color = "grey80") +
-  geom_point(size = 3.5) +
-  facet_wrap(~ Age, ncol = 3) +
-  scale_color_viridis_c(
-    name = "Canopy height\n(100 m scale; m)"
-  ) +
-  coord_fixed(
-    xlim = c(-1.05, 1.05),
-    ylim = c(-1.05, 1.05)
-  ) +
-  labs(
-    x = "Eastness",
-    y = "Northness"
-  ) +
-  aspect_theme +
-  theme(legend.position = "right")
-
 # ------------------------------------------------------------
-# 5. Figure C: Canopy height and aspect
-# ------------------------------------------------------------
-
-aspect_height <- aspect_sites %>%
-  pivot_longer(
-    cols = c(CanopyHeight_10, CanopyHeight_100),
-    names_to = "Scale",
-    values_to = "CanopyHeight"
-  ) %>%
-  mutate(
-    Scale = recode(
-      Scale,
-      CanopyHeight_10 = "Canopy height (10 m)",
-      CanopyHeight_100 = "Canopy height (100 m)"
-    ),
-    Scale = factor(
-      Scale,
-      levels = c(
-        "Canopy height (10 m)",
-        "Canopy height (100 m)"
-      )
-    )
-  )
-
-p_aspect_canopy <- ggplot(
-  aspect_height %>% mutate(Age = factor(Age, levels = forest_age_order)),
-  aes(
-    x = Aspect,
-    y = CanopyHeight,
-    color = Age
-  )
-) +
-  geom_point(size = 3, alpha = 0.8) +
-  facet_wrap(~ Scale, ncol = 1) +
-  scale_x_continuous(
-    breaks = compass_breaks,
-    labels = compass_labels
-  ) +
-  labs(
-    x = "Terrain aspect",
-    y = "Canopy height (m)",
-    color = "Forest age"
-  ) +
-  aspect_theme
-
-# ------------------------------------------------------------
-# 6. Select representative forest structure profiles
+# Select representative forest structure profiles
 # ------------------------------------------------------------
 
 # Select actual vegetation profiles closest to the 25th
@@ -1156,15 +1002,15 @@ forest_profiles <- aspect_sites %>%
   group_by(Age) %>%
   filter(n() >= 4) %>%
   group_modify(~ {
-    
+
     short_target <- quantile(
       .x$CanopyHeight_100, 0.25
     )
-    
+
     tall_target <- quantile(
       .x$CanopyHeight_100, 0.75
     )
-    
+
     bind_rows(
       .x %>%
         slice_min(
@@ -1173,7 +1019,7 @@ forest_profiles <- aspect_sites %>%
           with_ties = FALSE
         ) %>%
         mutate(Height_profile = "Shorter canopy"),
-      
+
       .x %>%
         slice_min(
           abs(CanopyHeight_100 - tall_target),
@@ -1202,7 +1048,7 @@ write_csv(
 )
 
 # ------------------------------------------------------------
-# 7. Construct joint aspect prediction grid
+# Construct joint aspect prediction grid
 # ------------------------------------------------------------
 
 # Preserve the circular relationship between northness
@@ -1223,7 +1069,7 @@ aspect_grid <- tibble(
 message("Reference aspect radius: ", aspect_radius)
 
 # ------------------------------------------------------------
-# 8. Functions for fitted-response predictions
+# Functions for fitted-response predictions
 # ------------------------------------------------------------
 
 aspect_get_mode <- function(x) {
@@ -1238,15 +1084,15 @@ make_joint_aspect_response <- function(
     response,
     profile = NULL
 ) {
-  
+
   model <- model_result$final_model
   dat <- model_result$model_data
   predictors <- model$gbm.call$predictor.names
-  
+
   stopifnot(
     all(c("Northness", "Eastness") %in% predictors)
   )
-  
+
   # Seasonal median and modal reference conditions
   reference_data <- dat %>%
     dplyr::select(all_of(predictors)) %>%
@@ -1260,23 +1106,23 @@ make_joint_aspect_response <- function(
         }
       )
     )
-  
+
   new_data <- reference_data[
     rep(1, nrow(aspect_grid)), , drop = FALSE
   ]
-  
+
   # Jointly vary terrain aspect
   new_data$Northness <- aspect_grid$Northness
   new_data$Eastness <- aspect_grid$Eastness
-  
+
   # Replace vegetation predictors when a forest
   # structure profile has been supplied
   if (!is.null(profile)) {
-    
+
     for (variable in vegetation_vars) {
-      
+
       if (variable %in% predictors) {
-        
+
         new_data[[variable]] <- rep(
           profile[[variable]][1],
           nrow(aspect_grid)
@@ -1284,30 +1130,30 @@ make_joint_aspect_response <- function(
       }
     }
   }
-  
+
   # Preserve training-data factor levels
   for (variable in names(new_data)) {
-    
+
     if (is.factor(dat[[variable]])) {
-      
+
       new_data[[variable]] <- factor(
         new_data[[variable]],
         levels = levels(dat[[variable]])
       )
     }
   }
-  
+
   if (anyNA(new_data)) {
     stop("Missing or unsupported reference predictor values")
   }
-  
+
   fitted_values <- predict(
     model,
     newdata = as.data.frame(new_data),
     n.trees = model$gbm.call$best.trees,
     type = "response"
   )
-  
+
   output <- tibble(
     Aspect = aspect_grid$Aspect,
     Northness = aspect_grid$Northness,
@@ -1317,9 +1163,9 @@ make_joint_aspect_response <- function(
     fitted_value = fitted_values,
     centered_value = fitted_values - fitted_values[1]
   )
-  
+
   if (!is.null(profile)) {
-    
+
     output <- output %>%
       mutate(
         Age = profile$Age[1],
@@ -1328,18 +1174,18 @@ make_joint_aspect_response <- function(
         CanopyHeight_10 = profile$CanopyHeight_10[1]
       )
   }
-  
+
   output
 }
 
 # ------------------------------------------------------------
-# 9. Generate original joint fitted-response curves
+# Generate joint fitted-response curves
 # ------------------------------------------------------------
 
 aspect_responses <- pmap_dfr(
   aspect_models,
   function(Model, Season, Response) {
-    
+
     make_joint_aspect_response(
       model_result = all_model_results[[Model]],
       season = Season,
@@ -1359,7 +1205,7 @@ aspect_responses <- pmap_dfr(
   )
 
 # ------------------------------------------------------------
-# 10. Figure A: Joint fitted relationships with aspect
+# Figure S12: joint fitted relationships with aspect
 # ------------------------------------------------------------
 
 p_aspect_response <- ggplot(
@@ -1402,19 +1248,19 @@ p_aspect_response <- ggplot(
   aspect_theme
 
 # ------------------------------------------------------------
-# 11. Predict responses under alternative forest conditions
+# Predict responses under alternative forest conditions
 # ------------------------------------------------------------
 
 forest_aspect_responses <- map_dfr(
   seq_len(nrow(forest_profiles)),
   function(i) {
-    
+
     profile <- forest_profiles[i, ]
-    
+
     pmap_dfr(
       aspect_models,
       function(Model, Season, Response) {
-        
+
         make_joint_aspect_response(
           model_result = all_model_results[[Model]],
           season = Season,
@@ -1445,7 +1291,7 @@ forest_aspect_responses <- map_dfr(
   )
 
 # ------------------------------------------------------------
-# 12. Figure D: Sensitivity to forest structure
+# Figure S13: sensitivity to forest structure
 # ------------------------------------------------------------
 
 p_forest_aspect <- ggplot(
@@ -1487,7 +1333,7 @@ p_forest_aspect <- ggplot(
   aspect_theme
 
 # ------------------------------------------------------------
-# 13. Summarize fitted directional contrasts
+# Summarize fitted directional contrasts
 # ------------------------------------------------------------
 
 aspect_response_summary <- aspect_responses %>%
@@ -1534,7 +1380,7 @@ print(forest_aspect_summary, n = Inf, width = Inf)
 print(forest_sensitivity_summary, width = Inf)
 
 # ------------------------------------------------------------
-# 14. Export prediction data and summaries
+# Export prediction data and summaries
 # ------------------------------------------------------------
 
 write_csv(
@@ -1563,43 +1409,29 @@ write_csv(
 )
 
 # ------------------------------------------------------------
-# 15. Display and save figures
+# Save supplemental aspect figures
 # ------------------------------------------------------------
 
 print(p_aspect_response)
-print(p_aspect_age)
-print(p_aspect_canopy)
 print(p_forest_aspect)
 
 aspect_figures <- list(
   list(
     plot = p_aspect_response,
-    filename = "Figure_S12_Aspect_fitted_responses",
+    filename = "FigureS12_aspect_fitted_responses",
     width = 8,
     height = 9
   ),
   list(
     plot = p_forest_aspect,
-    filename = "Figure_S13_Aspect_forest_sensitivity",
+    filename = "FigureS13_aspect_forest_sensitivity",
     width = 13,
     height = 10
-  ),
-  list(
-    plot = p_aspect_age,
-    filename = "Diagnostic_Aspect_forest_age",
-    width = 10,
-    height = 8
-  ),
-  list(
-    plot = p_aspect_canopy,
-    filename = "Diagnostic_Aspect_canopy_height",
-    width = 9,
-    height = 8
   )
 )
 
 walk(aspect_figures, function(f) {
-  
+
   # Save high-resolution PNG
   ggsave(
     filename = file.path(
@@ -1613,7 +1445,7 @@ walk(aspect_figures, function(f) {
     dpi = 600,
     bg = "white"
   )
-  
+
   # Save vector PDF
   ggsave(
     filename = file.path(
@@ -1630,11 +1462,8 @@ walk(aspect_figures, function(f) {
 
 message("Figures saved to: ", aspect_dir)
 
-# ============================================================
-# END SUPPLEMENTAL ASPECT ANALYSIS
-# ============================================================
 # =============================================================================
-# 4. Prediction surfaces and map panels
+# Figures 3–6 and S1–S11: seasonal prediction surfaces
 # =============================================================================
 
 predict_brt_surface <- function(model_result, dry_stack, wet_stack) {
@@ -1643,13 +1472,13 @@ predict_brt_surface <- function(model_result, dry_stack, wet_stack) {
   } else {
     wet_stack
   }
-  
+
   required_predictors <- model_result$final_model$gbm.call$predictor.names
   missing_layers <- setdiff(
     required_predictors,
     names(predictor_stack)
   )
-  
+
   if (length(missing_layers) > 0) {
     stop(
       "Prediction stack is missing layers for ",
@@ -1658,7 +1487,7 @@ predict_brt_surface <- function(model_result, dry_stack, wet_stack) {
       paste(missing_layers, collapse = ", ")
     )
   }
-  
+
   prediction <- terra::predict(
     predictor_stack[[required_predictors]],
     model_result$final_model,
@@ -1666,18 +1495,17 @@ predict_brt_surface <- function(model_result, dry_stack, wet_stack) {
     type = "response"
   ) %>%
     terra::mask(island_boundary)
-  
+
   names(prediction) <- paste(
     model_result$Season,
     model_result$response,
     sep = "_"
   )
-  
+
   prediction
 }
 
-# No new publication prediction surface for the excluded model.
-# The fitted model and CV results remain in the saved model bundle.
+# Generate prediction surfaces for the 15 responses shown in the manuscript.
 prediction_surfaces <- imap(
   all_model_results[setdiff(names(all_model_results), excluded_figure_models)],
   function(model_result, model_name) {
@@ -1686,7 +1514,7 @@ prediction_surfaces <- imap(
       combined_stack_dry,
       combined_stack_wet
     )
-    
+
     terra::writeRaster(
       prediction,
       file.path(
@@ -1695,7 +1523,7 @@ prediction_surfaces <- imap(
       ),
       overwrite = TRUE
     )
-    
+
     prediction
   }
 )
@@ -1719,7 +1547,7 @@ add_scalebar <- function(
   x0 <- xmin + x_frac * dx
   y0 <- ymin + y_frac * dy
   height <- height_frac * dy
-  
+
   rect(
     x0,
     y0,
@@ -1762,7 +1590,7 @@ add_north_arrow <- function(
   x0 <- xmin + x_frac * dx
   y0 <- ymin + y_frac * dy
   arrow_length <- length_frac * dy
-  
+
   arrows(
     x0,
     y0,
@@ -1830,7 +1658,7 @@ save_micro_map <- function(
       breaks = breaks
     )
   }
-  
+
   png(
     file.path(output_dir, paste0(output_stub, ".png")),
     width = width,
@@ -1840,7 +1668,7 @@ save_micro_map <- function(
   )
   draw_map()
   dev.off()
-  
+
   pdf(
     file.path(output_dir, paste0(output_stub, ".pdf")),
     width = width,
@@ -1880,28 +1708,24 @@ if (length(missing_surfaces) > 0) {
   )
 }
 
-# EDIT 1 (continued): the three exposure-hour map titles now use the canonical
-# names. output_stub values are deliberately UNCHANGED - they are filenames, not
-# reader-facing text, and renaming them would orphan anything that consumes the
-# existing files. Rename them if you prefer; nothing in this script depends on
-# the old names.
+# Map the model identifiers to the published figure numbers and labels.
 surface_figure_metadata <- tribble(
   ~surface_name, ~title, ~legend_title, ~output_stub,
-  "Dry_max_Temp", "Dry-season maximum temperature", "Temperature (°C)", "Surface_01_dry_max_temperature",
-  "Wet_min_Temp", "Wet-season minimum temperature", "Temperature (°C)", "Surface_02_wet_min_temperature",
-  "Dry_median_VPD", "Dry-season median VPD", "VPD (kPa)", "Surface_03_dry_median_VPD",
-  "Dry_IQR_RH", "Dry-season relative humidity IQR", "RH IQR (percentage points)", "Surface_04_dry_RH_IQR",
-  "Dry_mean_Temp", "Dry-season mean temperature", "Temperature (°C)", "Surface_05_dry_mean_temperature",
-  "Dry_IQR_Temp", "Dry-season temperature IQR", "Temperature IQR (°C)", "Surface_06_dry_temperature_IQR",
-  "Dry_hours_Temp_exceed", "Dry-season high-temperature exposure hours", "Hours per week", "Surface_07_dry_high_temperature_hours",
-  "Wet_mean_Temp", "Wet-season mean temperature", "Temperature (°C)", "Surface_08_wet_mean_temperature",
-  "Wet_hours_Temp_below20", "Wet-season cool-temperature exposure hours", "Hours per week", "Surface_09_wet_cool_exposure_hours",
-  "Dry_max_VPD", "Dry-season maximum VPD", "VPD (kPa)", "Surface_10_dry_max_VPD",
-  "Dry_IQR_VPD", "Dry-season VPD IQR", "VPD IQR (kPa)", "Surface_11_dry_VPD_IQR",
-  "Dry_hours_VPD_exceed", "Dry-season high-VPD exposure hours", "Hours per week", "Surface_12_dry_VPD_exceedance_hours",
-  "Dry_median_RH", "Dry-season median relative humidity", "Relative humidity (%)", "Surface_14_dry_median_RH",
-  "Dry_min_RH", "Dry-season minimum relative humidity", "Relative humidity (%)", "Surface_15_dry_min_RH",
-  "Wet_min_RH", "Wet-season minimum relative humidity", "Relative humidity (%)", "Surface_16_wet_min_RH"
+  "Dry_max_Temp", "Dry-season maximum temperature", "Temperature (°C)", "Figure3_dry_max_temperature",
+  "Wet_min_Temp", "Wet-season minimum temperature", "Temperature (°C)", "Figure4_wet_min_temperature",
+  "Dry_median_VPD", "Dry-season median VPD", "VPD (kPa)", "Figure5_dry_median_VPD",
+  "Dry_IQR_RH", "Dry-season relative humidity IQR", "RH IQR (percentage points)", "Figure6_dry_RH_IQR",
+  "Dry_mean_Temp", "Dry-season mean temperature", "Temperature (°C)", "FigureS1_dry_mean_temperature",
+  "Wet_mean_Temp", "Wet-season mean temperature", "Temperature (°C)", "FigureS2_wet_mean_temperature",
+  "Dry_IQR_Temp", "Dry-season temperature IQR", "Temperature IQR (°C)", "FigureS3_dry_temperature_IQR",
+  "Dry_hours_Temp_exceed", "Dry-season high-temperature exposure hours", "Hours per week", "FigureS4_dry_high_temperature_hours",
+  "Wet_hours_Temp_below20", "Wet-season cool-temperature exposure hours", "Hours per week", "FigureS5_wet_cool_exposure_hours",
+  "Dry_median_RH", "Dry-season median relative humidity", "Relative humidity (%)", "FigureS6_dry_median_RH",
+  "Dry_max_VPD", "Dry-season maximum VPD", "VPD (kPa)", "FigureS7_dry_max_VPD",
+  "Dry_IQR_VPD", "Dry-season VPD IQR", "VPD IQR (kPa)", "FigureS8_dry_VPD_IQR",
+  "Dry_hours_VPD_exceed", "Dry-season high-VPD exposure hours", "Hours per week", "FigureS9_dry_VPD_exposure_hours",
+  "Wet_min_RH", "Wet-season minimum relative humidity", "Relative humidity (%)", "FigureS10_wet_min_RH",
+  "Dry_min_RH", "Dry-season minimum relative humidity", "Relative humidity (%)", "FigureS11_dry_min_RH"
 ) %>%
   mutate(
     title = if_else(
@@ -1911,22 +1735,6 @@ surface_figure_metadata <- tribble(
       title
     )
   )
-
-# Warn if excluded outputs from a previous run remain on disk.
-# Do not delete files automatically; move them out of the publication outputs.
-excluded_surface_files <- c(
-  file.path(prediction_dir, "Wet_median_VPD.tif"),
-  file.path(surface_figure_dir, "Surface_13_wet_median_VPD.png"),
-  file.path(surface_figure_dir, "Surface_13_wet_median_VPD.pdf")
-)
-stale_surface_files <- excluded_surface_files[file.exists(excluded_surface_files)]
-if (length(stale_surface_files) > 0) {
-  warning(
-    "Previously generated wet-season median VPD outputs remain on disk; ",
-    "remove or archive before publication: ",
-    paste(stale_surface_files, collapse = "; ")
-  )
-}
 
 pwalk(
   surface_figure_metadata,
@@ -1946,54 +1754,8 @@ pwalk(
   }
 )
 
-# Context maps requested to help distinguish canopy-height patterns from
-# ridge/valley effects. Elevation is already mapped in Figure 1C.
-required_context_layers <- c("TPI_50", "CanopyHeight_100")
-missing_context_layers <- setdiff(
-  required_context_layers,
-  names(pred_stack)
-)
-if (length(missing_context_layers) > 0) {
-  stop(
-    "Prediction stack is missing context-map layers: ",
-    paste(missing_context_layers, collapse = ", ")
-  )
-}
-
-tpi_limit <- terra::global(
-  abs(pred_stack$TPI_50),
-  fun = "max",
-  na.rm = TRUE
-)[1, 1]
-tpi_breaks <- seq(
-  -tpi_limit,
-  tpi_limit,
-  length.out = 101
-)
-
-save_micro_map(
-  raster = pred_stack$TPI_50,
-  title = "Broad-scale topographic position",
-  legend_title = "TPI (m)",
-  output_stub = "Predictor_topographic_position_TPI50",
-  output_dir = predictor_figure_dir,
-  colors = hcl.colors(100, "Blue-Red 3"),
-  breaks = tpi_breaks
-)
-
-save_micro_map(
-  raster = pred_stack$CanopyHeight_100,
-  title = "Stand-scale canopy height",
-  legend_title = "Canopy height (m)",
-  output_stub = "Predictor_canopy_height_100m",
-  output_dir = predictor_figure_dir
-)
-
-
-
-
 # =============================================================================
-# 5. Figure 2: Sampled weather conditions in historical context
+# Figure 2: sampled weather conditions in historical context
 # =============================================================================
 
 cl_qaqc <- cl_data_raw %>%
@@ -2072,15 +1834,8 @@ cl_clean <- cl_qaqc %>%
     mean_rh = avg_rh_clean
   )
 
-# EDIT 5: the historical record now EXCLUDES the sampling period.
-#
-# Previously cl_figure_sampled was a subset of cl_figure_historical, so the two
-# densities were nested and the comparison was partly self-referential - the
-# sampling period was being compared against a record containing itself.
-# Excluding it makes the figure say what the caption implies.
-#
-# The labels below are generated from the data so the legend and the caption
-# cannot drift out of step with the actual date range.
+# Historical and sampling-period distributions are mutually exclusive.
+# The legend date ranges are generated from the underlying observations.
 
 cl_long <- cl_clean %>%
   filter(!is.na(season)) %>%
@@ -2229,11 +1984,11 @@ ggsave(
 )
 
 # =============================================================================
-# 6. Manuscript climate-summary table
+# Seasonal climate summaries for the study-site description
 # =============================================================================
 
-# REVIEW: seasonal precipitation totals need a separate completeness audit.
-# Existing aggregation is retained to avoid silently changing manuscript values.
+# Summaries use available daily observations within each season-year.
+# Daily observation counts are exported for assessing record completeness.
 cl_qaqc_trimmed <- cl_qaqc %>%
   filter(
     year > min(year, na.rm = TRUE),
@@ -2325,8 +2080,7 @@ write_csv(
 )
 
 # =============================================================================
-# 7. Edge/elevation LMM results, supplemental tables, and Figure 7
-#    (= manuscript Figure 10)
+# Figure 10 and Tables S2–S5: edge-distance and elevation mixed models
 # =============================================================================
 #
 # The fitted raw and standardized models are created in 02_modeling.R and
@@ -2343,7 +2097,7 @@ lmm_predictor_labels <- c(
 summarize_one_edge_elevation_lmm <- function(model_result) {
   raw_model <- model_result$raw_model
   standardized_model <- model_result$standardized_model
-  
+
   raw_coefficients <- broom.mixed::tidy(
     raw_model,
     effects = "fixed",
@@ -2360,7 +2114,7 @@ summarize_one_edge_elevation_lmm <- function(model_result) {
       statistic,
       p_value = p.value
     )
-  
+
   standardized_coefficients <- broom.mixed::tidy(
     standardized_model,
     effects = "fixed",
@@ -2374,10 +2128,10 @@ summarize_one_edge_elevation_lmm <- function(model_result) {
       standardized_conf_high = conf.high,
       standardized_p_value = p.value
     )
-  
+
   raw_model_frame <- model.frame(raw_model)
   r2_values <- performance::r2_nakagawa(raw_model)
-  
+
   coefficients <- raw_coefficients %>%
     left_join(
       standardized_coefficients,
@@ -2412,7 +2166,7 @@ summarize_one_edge_elevation_lmm <- function(model_result) {
       Predictor,
       predictor_variable
     )
-  
+
   fit_statistics <- tibble(
     response_order = model_result$response_order,
     Response = label_response(model_result$response),
@@ -2434,7 +2188,7 @@ summarize_one_edge_elevation_lmm <- function(model_result) {
       raw_model@optinfo$conv$lme4$messages
     )
   )
-  
+
   list(
     coefficients = coefficients,
     fit_statistics = fit_statistics
@@ -2567,7 +2321,7 @@ write_csv(
   file.path(table_dir, "table_S5_model_comparison.csv")
 )
 
-# Align coefficients FOR FIGURE 10 ONLY. Positive values indicate cooler
+# Directionally align plotted coefficients in Figure 10. Positive values indicate cooler
 # temperatures, more cool-temperature exposure hours, fewer high-temperature
 # and high-VPD exposure hours, lower VPD, higher median/minimum RH, or lower
 # variability (all IQR responses). Raw coefficients and CIs in Tables S2-S5
@@ -2614,7 +2368,6 @@ edge_elevation_plot_data <- bind_rows(
       aligned_low_unordered,
       aligned_high_unordered
     ),
-    # EDIT 2: sentence-case display labels, matching Figure 4.
     display_response = paste(
       Season,
       lower_first(label_response(response_variable))
@@ -2642,25 +2395,14 @@ edge_elevation_plot_data <- edge_elevation_plot_data %>%
     )
   )
 
-# EDIT 6: metric-class palette.
-#
-# The previous colours were ggplot2's default three hues (#F8766D / #00BA38 /
-# #619CFF). Under deuteranopia the Temperature green and the Relative humidity
-# red separate by only dE 4.8 - below the dE 6 floor - so roughly 1 in 12 male
-# readers could not reliably tell those two series apart. All three also fell
-# below 3:1 contrast against a white page.
-#
-# These are Okabe-Ito steps: worst adjacent CVD pair dE 11.0, all checks pass.
-# Hues are also semantically apt (warm vermillion for temperature, blue for
-# humidity). This matches the predictor-group palette already used in Figures 4
-# and 5, which needed no change.
+# Color-vision-accessible response-group palette.
 metric_class_colors <- c(
   "Temperature" = "#D55E00",
   "VPD" = "#009E73",
   "Relative humidity" = "#0072B2"
 )
 
-figure7_edge_elevation_comparison <- ggplot(
+figure10_edge_elevation_comparison <- ggplot(
   edge_elevation_plot_data,
   aes(
     x = aligned_beta,
@@ -2699,14 +2441,14 @@ figure7_edge_elevation_comparison <- ggplot(
 print(edge_elevation_correlation)
 print(all_lmm_coefficients)
 print(all_lmm_fit_statistics)
-print(figure7_edge_elevation_comparison)
+print(figure10_edge_elevation_comparison)
 
 ggsave(
   file.path(
     figure_dir,
-    "Figure7_edge_elevation_comparison.png"
+    "Figure10_edge_elevation_comparison.png"
   ),
-  figure7_edge_elevation_comparison,
+  figure10_edge_elevation_comparison,
   width = 12.5,
   height = 7.1,
   units = "in",
@@ -2716,16 +2458,16 @@ ggsave(
 ggsave(
   file.path(
     figure_dir,
-    "Figure7_edge_elevation_comparison.pdf"
+    "Figure10_edge_elevation_comparison.pdf"
   ),
-  figure7_edge_elevation_comparison,
+  figure10_edge_elevation_comparison,
   width = 12.5,
   height = 7.1,
   units = "in"
 )
 
 # =============================================================================
-# 8. Figure 1C: Logger sampling locations and meteorological station
+# Figure 1C and Table S1: logger sampling design and effort
 # =============================================================================
 
 library(here)
@@ -2740,7 +2482,7 @@ library(ggspatial)
 library(ggnewscale)
 
 # ------------------------------------------------------------
-# 8.1. Source files and output directories
+# Source files and output directories
 # ------------------------------------------------------------
 
 figure_dir <- here("outputs", "figures")
@@ -2785,7 +2527,7 @@ location_scheme_lookup <- read_csv(
 )
 
 # ------------------------------------------------------------
-# 8.2. Prepare logger locations and sampling effort
+# Prepare logger locations and sampling effort
 # ------------------------------------------------------------
 
 required_columns <- c(
@@ -2897,8 +2639,23 @@ sampling_scheme_summary <- loc_summary %>%
 
 print(sampling_scheme_summary)
 
+# Table S1: pre-exclusion effort by sampling scheme.
+table_s1_sampling_effort <- sampling_scheme_summary %>%
+  arrange(match(sample_scheme, c("Stratified random", "Transect", "Ad hoc"))) %>%
+  transmute(
+    sample_scheme = recode(as.character(sample_scheme), "Ad hoc" = "Ad hoc/targeted"),
+    n_locations,
+    total_logger_weeks,
+    share_of_effort_pct = round(100 * total_logger_weeks / sum(total_logger_weeks), 1)
+  )
+
+write_csv(
+  table_s1_sampling_effort,
+  file.path(table_dir, "table_S1_sampling_effort.csv")
+)
+
 # ------------------------------------------------------------
-# 8.3. Prepare elevation raster and spatial points
+# Prepare elevation raster and spatial points
 # ------------------------------------------------------------
 
 r <- pred_stack$Elevation
@@ -2922,7 +2679,7 @@ elev_df <- as.data.frame(
 names(elev_df)[3] <- "Elevation"
 
 # ------------------------------------------------------------
-# 8.4. BCI Clearing meteorological station
+# BCI Clearing meteorological station
 # ------------------------------------------------------------
 
 met_station <- tibble(
@@ -2977,10 +2734,10 @@ met_star_sf <- st_sf(
 
 # Custom five-pointed star for the legend
 draw_key_star <- function(data, params, size) {
-  
+
   angles <- pi / 2 + (0:9) * pi / 5
   radii <- rep(c(0.43, 0.17), 5)
-  
+
   grid::polygonGrob(
     x = grid::unit(
       0.5 + radii * cos(angles), "npc"
@@ -2996,7 +2753,7 @@ draw_key_star <- function(data, params, size) {
 }
 
 # ------------------------------------------------------------
-# 8.5. Define sampling-scheme symbols
+# Define sampling-scheme symbols
 # ------------------------------------------------------------
 
 shape_vals <- c(
@@ -3006,17 +2763,17 @@ shape_vals <- c(
 )
 
 # ------------------------------------------------------------
-# 8.6. Create Figure 1C
+# Create Figure 1C
 # ------------------------------------------------------------
 
 p_bci_sampling <- ggplot() +
-  
+
   # Elevation background
   geom_raster(
     data = elev_df,
     aes(x = x, y = y, fill = Elevation)
   ) +
-  
+
   scale_fill_viridis_c(
     option = "D",
     name = "Elevation (m)",
@@ -3027,10 +2784,10 @@ p_bci_sampling <- ggplot() +
       order = 2
     )
   ) +
-  
+
   # Separate fill scale for sampling effort
   ggnewscale::new_scale_fill() +
-  
+
   # Logger locations
   geom_sf(
     data = loc_sf,
@@ -3043,7 +2800,7 @@ p_bci_sampling <- ggplot() +
     stroke = 0.6,
     key_glyph = ggplot2::draw_key_point
   ) +
-  
+
   scale_fill_viridis_c(
     option = "plasma",
     trans = "sqrt",
@@ -3056,7 +2813,7 @@ p_bci_sampling <- ggplot() +
       order = 1
     )
   ) +
-  
+
   # Sampling-scheme legend
   scale_shape_manual(
     values = shape_vals,
@@ -3072,7 +2829,7 @@ p_bci_sampling <- ggplot() +
       )
     )
   ) +
-  
+
   # Meteorological station: five-pointed star
   geom_sf(
     data = met_star_sf,
@@ -3087,21 +2844,21 @@ p_bci_sampling <- ggplot() +
     ),
     key_glyph = draw_key_star
   ) +
-  
+
   # Meteorological station legend
   scale_color_manual(
     name = "Meteorological station",
     values = c("BCI Clearing" = "white"),
     guide = guide_legend(order = 4)
   ) +
-  
+
   # Scale bar
   annotation_scale(
     location = "bl",
     width_hint = 0.25,
     text_cex = 0.7
   ) +
-  
+
   # North arrow
   annotation_north_arrow(
     location = "tl",
@@ -3110,14 +2867,14 @@ p_bci_sampling <- ggplot() +
     height = grid::unit(0.7, "cm"),
     width = grid::unit(0.7, "cm")
   ) +
-  
+
   labs(
     x = NULL,
     y = NULL
   ) +
-  
+
   theme_classic(base_size = 11) +
-  
+
   theme(
     axis.text = element_text(size = 8),
     axis.title = element_blank(),
@@ -3138,7 +2895,7 @@ print(p_bci_sampling)
 
 
 # ------------------------------------------------------------
-# 8.7. Save Figure 1C
+# Save Figure 1C
 # ------------------------------------------------------------
 
 ggsave(
@@ -3164,60 +2921,8 @@ ggsave(
   bg = "white"
 )
 
-# Legacy logger map retained for archival use; disabled by default.
-CREATE_LEGACY_LOGGER_MAP <- FALSE
-if (CREATE_LEGACY_LOGGER_MAP) {
-  logger_points <- terra::vect(
-    logger_location_summary,
-    geom = c("Lon_r", "Lat_r"),
-    crs = "EPSG:4326"
-  ) %>%
-    terra::project(terra::crs(pred_stack))
-  
-  logger_values <- terra::values(logger_points)$days_total
-  logger_palette <- viridis(100)
-  
-  if (diff(range(logger_values, na.rm = TRUE)) == 0) {
-    logger_color_index <- rep(50L, length(logger_values))
-  } else {
-    logger_color_index <- 1L + floor(
-      (logger_values - min(logger_values, na.rm = TRUE)) /
-        diff(range(logger_values, na.rm = TRUE)) * 99
-    )
-  }
-  logger_color_index[!is.finite(logger_color_index)] <- 1L
-  
-  png(
-    file.path(figure_dir, "Logger_location_sampling_map.png"),
-    width = 1800,
-    height = 1600,
-    res = 300
-  )
-  plot(
-    pred_stack$Elevation,
-    main = "Logger sampling locations"
-  )
-  points(
-    logger_points,
-    pch = 21,
-    bg = logger_palette[logger_color_index],
-    cex = 1.2
-  )
-  logger_legend_values <- pretty(logger_values, n = 5)
-  legend(
-    "bottom",
-    legend = round(logger_legend_values),
-    fill = logger_palette[
-      round(seq(1, 100, length.out = length(logger_legend_values)))
-    ],
-    title = "Days sampled",
-    horiz = TRUE,
-    bty = "n"
-  )
-  dev.off()
-}
 # =============================================================================
-# 9. Broad-scale study-area map
+# Figure 1A: regional study-area map
 # =============================================================================
 
 CREATE_ONLINE_CONTEXT_MAP <- TRUE
@@ -3228,7 +2933,7 @@ if (CREATE_ONLINE_CONTEXT_MAP) {
     "osmdata",
     "ggspatial"
   )
-  
+
   missing_map_packages <- optional_map_packages[
     !vapply(
       optional_map_packages,
@@ -3237,7 +2942,7 @@ if (CREATE_ONLINE_CONTEXT_MAP) {
       quietly = TRUE
     )
   ]
-  
+
   if (length(missing_map_packages) > 0) {
     warning(
       "Skipping the online context map because packages are missing: ",
@@ -3251,27 +2956,27 @@ if (CREATE_ONLINE_CONTEXT_MAP) {
         path = map_cache_dir
       ) %>%
         st_as_sf()
-      
+
       costa_rica <- geodata::gadm(
         country = "CRI",
         level = 0,
         path = map_cache_dir
       ) %>%
         st_as_sf()
-      
+
       colombia <- geodata::gadm(
         country = "COL",
         level = 0,
         path = map_cache_dir
       ) %>%
         st_as_sf()
-      
+
       region_sf <- bind_rows(
         costa_rica %>% mutate(country = "Costa Rica"),
         panama %>% mutate(country = "Panama"),
         colombia %>% mutate(country = "Colombia")
       )
-      
+
       bci_point <- tibble(
         site = "BCI",
         lon = -79.8465,
@@ -3281,37 +2986,37 @@ if (CREATE_ONLINE_CONTEXT_MAP) {
           coords = c("lon", "lat"),
           crs = 4326
         )
-      
+
       canal_bbox <- c(
         xmin = -80.15,
         ymin = 8.75,
         xmax = -79.45,
         ymax = 9.45
       )
-      
+
       gatun_osm <- osmdata::opq(bbox = canal_bbox) %>%
         osmdata::add_osm_feature(
           key = "name",
           value = c("Lago Gatún", "Gatun Lake")
         ) %>%
         osmdata::osmdata_sf()
-      
+
       gatun_lake <- bind_rows(
         gatun_osm$osm_multipolygons,
         gatun_osm$osm_polygons
       ) %>%
         st_make_valid()
-      
+
       canal_osm <- osmdata::opq(bbox = canal_bbox) %>%
         osmdata::add_osm_feature(
           key = "name",
           value = c("Panama Canal", "Canal de Panamá")
         ) %>%
         osmdata::osmdata_sf()
-      
+
       panama_canal_lines <- canal_osm$osm_lines %>%
         st_make_valid()
-      
+
       context_map <- ggplot() +
         annotate(
           "rect",
@@ -3394,11 +3099,11 @@ if (CREATE_ONLINE_CONTEXT_MAP) {
             linewidth = 0.45
           )
         )
-      
+
       print(context_map)
-      
+
       ggsave(
-        file.path(figure_dir, "Figure1_panama_context_map.png"),
+        file.path(figure_dir, "Figure1A_panama_context_map.png"),
         context_map,
         width = 5.5,
         height = 3.6,
@@ -3412,52 +3117,6 @@ if (CREATE_ONLINE_CONTEXT_MAP) {
     })
   }
 }
-
-# =============================================================================
-# 10. Spatial-predictor correlation diagnostic
-# =============================================================================
-
-numeric_spatial_predictors <- spatial_predictor_vars[
-  vapply(
-    microclimate_model_data[spatial_predictor_vars],
-    is.numeric,
-    logical(1)
-  )
-]
-
-correlation_data <- microclimate_model_data %>%
-  distinct(Location_ID, .keep_all = TRUE) %>%
-  dplyr::select(Unit_height, all_of(numeric_spatial_predictors)) %>%
-  drop_na()
-
-correlation_matrix <- cor(
-  correlation_data,
-  method = "spearman"
-)
-
-png(
-  file.path(figure_dir, "Predictor_correlation_matrix.png"),
-  width = 2400,
-  height = 2200,
-  res = 300
-)
-corrplot(
-  correlation_matrix,
-  method = "color",
-  type = "upper",
-  tl.col = "black",
-  tl.srt = 45,
-  addCoef.col = "black",
-  title = "Spearman correlation matrix",
-  mar = c(0, 0, 1, 0)
-)
-dev.off()
-
-write_csv(
-  as.data.frame(correlation_matrix) %>%
-    rownames_to_column("predictor"),
-  file.path(table_dir, "predictor_correlation_matrix.csv")
-)
 
 capture.output(
   sessionInfo(),

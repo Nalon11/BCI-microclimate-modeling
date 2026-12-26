@@ -112,10 +112,10 @@ canopy grids are supplied, not recalculated using newer LiDAR.
 ### Study-area boundary
 
 `data/spatial/boundary/BCIshape.shp` plus its .shx, .dbf and .prj components
-are the BCI boundary from the archived analysis project. The source/custodian
-of this specific polygon is not established by the manuscript or accompanying
-shapefile sidecars. **Confirm its original record and redistribution terms
-before public release.** Do not assume it derives from the LiDAR data.
+are the island outline digitized by Nolan Clements for this study from an
+existing map. The map used as the digitizing reference has not been identified
+in the available documentation; verify any applicable terms before public
+redistribution.
 
 ### Optional regional context map
 
@@ -135,7 +135,8 @@ Figshare's [general licensing guidance](https://confluence.si.edu/pages/viewpage
 describes CC BY 4.0 as the default but does not establish the license of any
 specific record. Review each record for its actual license/rights statements.
 The PLOS article itself is CC0, but that does not establish the license of the
-separate source shapefile. The BCI boundary source remains unconfirmed.
+separate source shapefile. The BCI boundary was digitized by Nolan Clements;
+the underlying map reference and any applicable conditions remain unconfirmed.
 
 Before making the repository public, record the terms for each original
 source/derived product and seek confirmation from data custodians where

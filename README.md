@@ -30,7 +30,7 @@ Install the packages in the original workflow:
 ```r
 install.packages(c("here", "tidyverse", "lubridate", "terra", "dismo", "gbm",
   "sf", "spdep", "lme4", "lmerTest", "broom.mixed", "performance",
-  "viridis", "forcats", "tidytext", "corrplot", "ggspatial", "ggnewscale",
+  "viridis", "forcats", "tidytext", "ggspatial", "ggnewscale",
   "scales", "geodata", "osmdata", "renv"))
 ```
 
@@ -64,7 +64,22 @@ import script does not overwrite any existing checkpoint. The published weekly C
 
 Generated data handoff, fitted objects, tables, figures and prediction rasters
 are created under `intermediate/`, `models/`, and `outputs/`. They are
-ignored by Git. See [docs/RELEASE_CHECKLIST.md](docs/RELEASE_CHECKLIST.md).
+ignored by Git.
+
+## Manuscript outputs
+
+Figure filenames follow the manuscript and supplemental material: Figures 2–10
+and S1–S13. Figures 3–6 and S1–S11 are stored in
+`outputs/figures/prediction_surfaces/`; Figures S12–S13 are in
+`outputs/figures/aspect_analysis/`. Figure 1A (regional map) and Figure 1C
+(sampling map) are exported as separate panels. Figure 1B is a field photograph,
+and the three panels are assembled outside R. The regional map is generated
+from online sources and depends on network access.
+
+Tables and numerical supporting results are exported to `outputs/tables/`.
+See [docs/OUTPUTS.md](docs/OUTPUTS.md) for the complete figure and table index.
+The analysis-ready weather and spatial inputs are described in
+[data/SOURCES.md](data/SOURCES.md).
 
 ## Scientific validation and citation
 
@@ -72,10 +87,9 @@ The analysis benchmark has 1,625 logger-weeks (577 dry; 1,048 wet), 56 sampling
 locations, 17 static spatial predictors, deployment height and four weekly
 weather predictors. See the associated manuscript for the 16 seasonal
 response models, predictor definitions, exposure thresholds and evaluation.
-The later figure script retains performance results for wet-season median
+The figure script retains performance results for wet-season median
 VPD but omits its interpretive figures and prediction map.
 
-The three scientific scripts are the author-supplied December 26, 2026 versions.
-The end-to-end run has not yet been verified. The scope is the final BRTs,
-edge/elevation mixed models and manuscript/supplemental figure and table
-workflow contained in those scripts. A code license and final version/DOI will be added after author review and testing.
+The scope includes the BRTs, edge/elevation mixed models, manuscript figures,
+supplemental aspect analyses, and associated table and prediction exports.
+See [docs/SCRIPT_SOURCES.md](docs/SCRIPT_SOURCES.md) for the script inventory.

@@ -1,8 +1,8 @@
 # Chapter 1: Data cleaning and manipulation
 #
-# This script creates the finalized logger-week modeling dataset from the
-# microclimate, spatial-predictor, and weather-station inputs. Run it from the
-# project root before running 02_modeling.R.
+# Prepare weekly microclimate responses and spatial/weather predictors from
+# the Smithsonian observation dataset (DOI: 10.60635/C36W61) and the included
+# analysis-ready inputs. Run from the repository root before 02_modeling.R.
 
 options(stringsAsFactors = FALSE)
 
@@ -19,15 +19,12 @@ suppressPackageStartupMessages({
 
 data_dir              <- here("data")
 microclimate_dir      <- file.path(data_dir, "microclimate")
-raw_logger_dir        <- file.path(microclimate_dir, "raw")
-logger_attribute_dir  <- file.path(microclimate_dir, "attributes")
 clean_logger_dir      <- file.path(microclimate_dir, "cleaned")
 processed_microclimate_dir <- file.path(microclimate_dir, "processed")
 weather_dir           <- file.path(data_dir, "weather")
 spatial_dir           <- file.path(data_dir, "spatial")
 predictor_dir         <- file.path(spatial_dir, "predictors")
 boundary_dir          <- file.path(spatial_dir, "boundary")
-forest_age_source_dir <- file.path(spatial_dir, "forest_age_source")
 intermediate_dir      <- here("intermediate")
 output_table_dir      <- here("outputs", "tables")
 
@@ -38,38 +35,19 @@ invisible(lapply(
   showWarnings = FALSE
 ))
 
-# The canonical analysis begins with the cleaned 15-minute checkpoint. Set this
-# to TRUE to reconstruct that checkpoint from the archived logger exports and
-# deployment table. The rebuilt file is saved under a new filename and does not
-# overwrite the canonical checkpoint.
-REBUILD_LOGGER_DATA_FROM_RAW <- FALSE
-REBUILD_FOREST_AGE_RASTER <- FALSE
-
+# Import the published 15-minute CSV with code/00_import_smithsonian_csv.R
+# to create this observation checkpoint, if it is not already available.
 clean_logger_file <- file.path(
   clean_logger_dir,
   "BCI_microclim_20260410.rds"
 )
 
-rebuilt_logger_file <- file.path(
-  clean_logger_dir,
-  "BCI_microclim_rebuilt_from_raw.rds"
-)
-
-logger_attribute_file <- file.path(
-  logger_attribute_dir,
-  "BCI_microclim_attributes_20260410.csv"
-)
-
 weather_file <- file.path(weather_dir, "cl.data.rds")
 boundary_file <- file.path(boundary_dir, "BCIshape.shp")
 forest_age_file <- file.path(predictor_dir, "ForestAge.tif")
-forest_age_vector_file <- file.path(
-  forest_age_source_dir,
-  "BCI_ForestAge.shp"
-)
 
-# Static spatial predictors retained in the final analysis. Unit_height comes
-# from the logger deployment table rather than a raster.
+# The spatial layers represent terrain and forest structure. Unit_height is
+# measured at deployment. TPI_1 is the local-scale TPI_10 in the manuscript.
 spatial_predictor_vars <- c(
   "Elevation",
   "Slope",
@@ -118,315 +96,17 @@ forest_age_levels <- c(
 )
 
 # =============================================================================
-# 1. Optional reconstruction of cleaned 15-minute logger data
+# 1. Load published 15-minute observations
 # =============================================================================
 
-# This is the VPD equation used when the canonical logger checkpoint was built.
-calc_logger_vpd <- function(temp_c, rh_percent) {
-  saturation_vp <- 0.611 * exp(
-    ((2.5 * 10^6) / 461.5) *
-      ((1 / 273) - (1 / (temp_c + 273.15)))
-  )
-  actual_vp <- saturation_vp * (rh_percent / 100)
-  saturation_vp - actual_vp
-}
-
-parse_logger_datetime <- function(x) {
-  parse_date_time(
-    x,
-    orders = c("mdy HMS", "mdy HM", "ymd HMS", "ymd HM"),
-    tz = "America/Panama",
-    quiet = TRUE
+if (!file.exists(clean_logger_file)) {
+  stop(
+    "Cleaned logger RDS not found: ", clean_logger_file,
+    "\nFollow data/README.md to import the Smithsonian observation CSV."
   )
 }
 
-read_logger_export <- function(file) {
-  dat <- readr::read_csv(file, show_col_types = FALSE)
-  names(dat) <- make.names(names(dat), unique = TRUE)
-
-  date_col <- names(dat)[
-    str_detect(names(dat), regex("Date.*Time|Date", ignore_case = TRUE))
-  ][1]
-  temp_col <- names(dat)[
-    str_detect(names(dat), regex("Temperature", ignore_case = TRUE))
-  ][1]
-  rh_col <- names(dat)[
-    str_detect(names(dat), regex("RH|Relative.*Humidity", ignore_case = TRUE))
-  ][1]
-  dew_col <- names(dat)[
-    str_detect(names(dat), regex("Dew.*Point", ignore_case = TRUE))
-  ][1]
-
-  required_cols <- c(date_col, temp_col, rh_col, dew_col)
-  if (any(is.na(required_cols))) {
-    stop("Could not identify all required logger columns in: ", file)
-  }
-
-  dat %>%
-    transmute(
-      Date = parse_logger_datetime(.data[[date_col]]),
-      Logger_ID = str_extract(basename(file), "Clements\\d+"),
-      Temperature = as.numeric(.data[[temp_col]]),
-      RelativeHumidity = as.numeric(.data[[rh_col]]),
-      DewPoint = as.numeric(.data[[dew_col]])
-    ) %>%
-    filter(
-      !is.na(Date),
-      !is.na(Logger_ID),
-      !if_all(
-        all_of(c("Temperature", "RelativeHumidity", "DewPoint")),
-        is.na
-      )
-    )
-}
-
-read_logger_batch <- function(folder) {
-  files <- list.files(
-    folder,
-    pattern = "\\.csv$",
-    full.names = TRUE
-  )
-
-  if (length(files) == 0) {
-    stop("No logger CSV files found in: ", folder)
-  }
-
-  map_dfr(files, read_logger_export)
-}
-
-read_legacy_wide_logger_file <- function(file) {
-  dat <- readr::read_csv(file, show_col_types = FALSE)
-
-  date_col <- names(dat)[
-    str_detect(names(dat), regex("^Date$|Date", ignore_case = TRUE))
-  ][1]
-  temp_cols <- names(dat)[
-    str_detect(names(dat), regex("^Temperature", ignore_case = TRUE))
-  ]
-
-  if (is.na(date_col) || length(temp_cols) == 0) {
-    stop("Could not identify the date and logger columns in: ", file)
-  }
-
-  date_values <- parse_logger_datetime(dat[[date_col]])
-
-  map_dfr(temp_cols, function(temp_col) {
-    logger_id <- str_extract(temp_col, "Clements\\d+")
-
-    rh_col <- names(dat)[
-      str_detect(names(dat), fixed(logger_id)) &
-        str_detect(names(dat), regex("^RH|Relative.*Humidity", ignore_case = TRUE))
-    ][1]
-
-    dew_col <- names(dat)[
-      str_detect(names(dat), fixed(logger_id)) &
-        str_detect(names(dat), regex("^Dew.*Point", ignore_case = TRUE))
-    ][1]
-
-    if (is.na(logger_id) || is.na(rh_col) || is.na(dew_col)) {
-      stop("Could not match all variables for a logger in: ", file)
-    }
-
-    tibble(
-      Date = date_values,
-      Logger_ID = logger_id,
-      Temperature = as.numeric(dat[[temp_col]]),
-      RelativeHumidity = as.numeric(dat[[rh_col]]),
-      DewPoint = as.numeric(dat[[dew_col]])
-    )
-  }) %>%
-    filter(
-      !is.na(Date),
-      !if_all(
-        all_of(c("Temperature", "RelativeHumidity", "DewPoint")),
-        is.na
-      )
-    )
-}
-
-if (REBUILD_LOGGER_DATA_FROM_RAW) {
-  legacy_logger_file <- file.path(
-    raw_logger_dir,
-    "BCI_microclim_20240616.csv"
-  )
-
-  batch_folders <- file.path(
-    raw_logger_dir,
-    c(
-      "BCI_microclim_20250304",
-      "BCI_microclim_20250820",
-      "BCI_microclim_20260227"
-    )
-  )
-
-  required_raw_inputs <- c(
-    legacy_logger_file,
-    batch_folders,
-    logger_attribute_file
-  )
-  missing_raw_inputs <- required_raw_inputs[!file.exists(required_raw_inputs)]
-
-  if (length(missing_raw_inputs) > 0) {
-    stop(
-      "Missing raw logger inputs:\n",
-      paste(missing_raw_inputs, collapse = "\n")
-    )
-  }
-
-  combined_microclimate <- bind_rows(
-    read_legacy_wide_logger_file(legacy_logger_file),
-    map_dfr(batch_folders, read_logger_batch)
-  ) %>%
-    mutate(
-      VPD = calc_logger_vpd(Temperature, RelativeHumidity),
-      Date_Rounded = floor_date(Date, unit = "minute")
-    )
-
-  sensor_attributes_raw <- readr::read_csv(
-    logger_attribute_file,
-    show_col_types = FALSE
-  )
-
-  latitude_attribute <- if ("Latitude" %in% names(sensor_attributes_raw)) {
-    "Latitude"
-  } else if ("Latitutde" %in% names(sensor_attributes_raw)) {
-    "Latitutde"
-  } else {
-    stop("No latitude column was found in the logger-attribute file.")
-  }
-
-  # The original workflow treated deployment and retrieval entries as UTC and
-  # converted them to Panama time before matching them to logger timestamps.
-  sensor_attributes <- sensor_attributes_raw %>%
-    mutate(
-      Logger_ID = str_replace(Logger_ID, "Clements_", "Clements"),
-      Deployment = with_tz(
-        parse_date_time(
-          Deployment,
-          orders = c("mdy HM", "mdy HMS", "ymd HM", "ymd HMS"),
-          tz = "UTC",
-          quiet = TRUE
-        ),
-        "America/Panama"
-      ),
-      Retrieval = with_tz(
-        parse_date_time(
-          Retrieval,
-          orders = c("mdy HM", "mdy HMS", "ymd HM", "ymd HMS"),
-          tz = "UTC",
-          quiet = TRUE
-        ),
-        "America/Panama"
-      ),
-      Retrieval = coalesce(
-        Retrieval,
-        max(combined_microclimate$Date, na.rm = TRUE)
-      )
-    ) %>%
-    filter(
-      Type_of_deployment == "Environmental",
-      !is.na(Logger_ID),
-      !is.na(Deployment),
-      !is.na(Retrieval),
-      Retrieval >= Deployment
-    ) %>%
-    transmute(
-      Logger_ID,
-      Deployment,
-      Retrieval,
-      Latitude = .data[[latitude_attribute]],
-      Longitude,
-      Unit_height
-    ) %>%
-    distinct()
-
-  # An inequality join retains the logic of the original minute-by-minute join
-  # without creating a very large expanded deployment table.
-  BCI_microclimate <- combined_microclimate %>%
-    left_join(
-      sensor_attributes,
-      by = join_by(
-        Logger_ID,
-        Date_Rounded >= Deployment,
-        Date_Rounded <= Retrieval
-      ),
-      relationship = "many-to-many"
-    ) %>%
-    filter(!is.na(Unit_height)) %>%
-    dplyr::select(
-      Date,
-      Logger_ID,
-      Temperature,
-      RelativeHumidity,
-      DewPoint,
-      VPD,
-      Latitude,
-      Longitude,
-      Unit_height
-    ) %>%
-    distinct()
-
-  saveRDS(BCI_microclimate, rebuilt_logger_file)
-  message("Saved rebuilt logger checkpoint: ", rebuilt_logger_file)
-
-  if (file.exists(clean_logger_file)) {
-    canonical_logger_data <- readRDS(clean_logger_file)
-
-    rebuild_validation_summary <- bind_rows(
-      tibble(
-        dataset = "canonical_checkpoint",
-        n_rows = nrow(canonical_logger_data),
-        n_loggers = n_distinct(canonical_logger_data$Logger_ID),
-        first_timestamp = as.character(min(canonical_logger_data$Date, na.rm = TRUE)),
-        last_timestamp = as.character(max(canonical_logger_data$Date, na.rm = TRUE))
-      ),
-      tibble(
-        dataset = "rebuilt_from_raw",
-        n_rows = nrow(BCI_microclimate),
-        n_loggers = n_distinct(BCI_microclimate$Logger_ID),
-        first_timestamp = as.character(min(BCI_microclimate$Date, na.rm = TRUE)),
-        last_timestamp = as.character(max(BCI_microclimate$Date, na.rm = TRUE))
-      )
-    )
-
-    rebuild_validation_by_logger <- full_join(
-      canonical_logger_data %>%
-        count(Logger_ID, name = "canonical_rows"),
-      BCI_microclimate %>%
-        count(Logger_ID, name = "rebuilt_rows"),
-      by = "Logger_ID"
-    ) %>%
-      mutate(
-        across(c(canonical_rows, rebuilt_rows), ~ coalesce(.x, 0L)),
-        row_difference = rebuilt_rows - canonical_rows
-      )
-
-    readr::write_csv(
-      rebuild_validation_summary,
-      file.path(output_table_dir, "raw_rebuild_validation_summary.csv")
-    )
-    readr::write_csv(
-      rebuild_validation_by_logger,
-      file.path(output_table_dir, "raw_rebuild_validation_by_logger.csv")
-    )
-
-    if (nrow(canonical_logger_data) != nrow(BCI_microclimate)) {
-      warning(
-        "The rebuilt and canonical logger checkpoints have different row counts. ",
-        "Review the raw-rebuild validation tables before using the rebuilt data."
-      )
-    }
-  }
-} else {
-  if (!file.exists(clean_logger_file)) {
-    stop(
-      "Cleaned logger RDS not found: ", clean_logger_file,
-      "\nProvide the file or set REBUILD_LOGGER_DATA_FROM_RAW <- TRUE."
-    )
-  }
-
-  BCI_microclimate <- readRDS(clean_logger_file)
-}
+BCI_microclimate <- readRDS(clean_logger_file)
 
 # =============================================================================
 # 2. Correct logger coordinates and create logger-week response metrics
@@ -454,6 +134,7 @@ if (length(missing_logger_columns) > 0) {
   )
 }
 
+# Apply the two manually verified coordinate offsets used for predictor extraction.
 coordinate_corrections <- tribble(
   ~Logger_ID,          ~Latitude_delta, ~Longitude_delta,
   "Clements21932490", -0.000269,       0,
@@ -623,66 +304,8 @@ logger_location_summary <- BCI_processed %>%
 # 3. Load and extract finalized spatial predictors
 # =============================================================================
 
-# The analysis-ready ForestAge.tif is included with the repository. This
-# optional block regenerates it from the original polygon layer on the exact
-# 10-m elevation grid using categorical rasterization (never bilinear
-# interpolation).
-if (REBUILD_FOREST_AGE_RASTER) {
-  if (!file.exists(forest_age_vector_file)) {
-    stop("Forest-age source shapefile not found: ", forest_age_vector_file)
-  }
-
-  elevation_template_file <- file.path(predictor_dir, "Elevation.tif")
-  elevation_template <- terra::rast(elevation_template_file)
-  forest_age_source <- terra::vect(forest_age_vector_file)
-  forest_age_source <- terra::makeValid(forest_age_source)
-  forest_age_source <- terra::project(
-    forest_age_source,
-    terra::crs(elevation_template)
-  )
-
-  forest_age_source$ForestAge_code <- match(
-    forest_age_source$LABEL_EN,
-    forest_age_levels
-  )
-
-  if (any(is.na(forest_age_source$ForestAge_code))) {
-    stop("Unrecognized forest-age labels in the source polygon layer.")
-  }
-
-  forest_age_rebuilt <- terra::rasterize(
-    forest_age_source,
-    elevation_template,
-    field = "ForestAge_code",
-    background = NA,
-    touches = FALSE
-  )
-  names(forest_age_rebuilt) <- "ForestAge"
-
-  boundary_for_raster <- terra::vect(boundary_file)
-  if (!terra::same.crs(boundary_for_raster, forest_age_rebuilt)) {
-    boundary_for_raster <- terra::project(
-      boundary_for_raster,
-      terra::crs(forest_age_rebuilt)
-    )
-  }
-
-  forest_age_rebuilt <- terra::mask(
-    forest_age_rebuilt,
-    boundary_for_raster
-  )
-
-  terra::writeRaster(
-    forest_age_rebuilt,
-    forest_age_file,
-    datatype = "INT1U",
-    NAflag = 0,
-    overwrite = TRUE
-  )
-
-  message("Rebuilt categorical forest-age raster: ", forest_age_file)
-}
-
+# Use the aligned 10-m analysis rasters, including categorical ForestAge.tif.
+# Forest age is handled as a factor rather than a continuous predictor.
 numeric_predictor_files <- file.path(
   predictor_dir,
   paste0(numeric_spatial_predictor_vars, ".tif")
@@ -699,7 +322,7 @@ if (length(missing_numeric_predictors) > 0) {
 }
 
 if (!file.exists(forest_age_file)) {
-  stop("Corrected categorical forest-age raster not found: ", forest_age_file)
+  stop("Categorical forest-age raster not found: ", forest_age_file)
 }
 if (!file.exists(boundary_file)) {
   stop("BCI boundary shapefile not found: ", boundary_file)
@@ -794,9 +417,8 @@ microclimate_weekly_withpreds <- microclimate_weekly %>%
     )
   )
 
-# Two site-level forest-age assignments from the final QA/QC workflow are
-# retained as explicit overrides. All other logger locations use the corrected
-# categorical raster directly.
+# Two site-level forest-age assignments were verified manually. All other
+# locations use the categorical raster extraction.
 forest_age_logger_qa <- microclimate_weekly_withpreds %>%
   distinct(Logger_ID, Lat_r, Lon_r, ForestAge) %>%
   mutate(
@@ -957,9 +579,9 @@ cl_weekly <- cl_data_daily %>%
         week_start = 1
       )
     ),
-    
+
     month = month(week_start),
-    
+
     Season = case_when(
       month %in% 1:4  ~ "Dry",
       month %in% 5:12 ~ "Wet",
@@ -973,7 +595,7 @@ cl_weekly <- cl_data_daily %>%
   summarise(
     # Average daily days-since-rain value during the week
     CL_DSR_mean = safe_mean(DSR),
-    
+
     # Total weekly rainfall accumulation
     CL_ra_total = if (
       all(is.na(ra))
@@ -982,13 +604,13 @@ cl_weekly <- cl_data_daily %>%
     } else {
       sum(ra, na.rm = TRUE)
     },
-    
+
     # Weekly mean of station daily mean temperature
     CL_avg_temp_mean = safe_mean(avg_temp),
-    
+
     # Weekly median of station daily mean relative humidity
     CL_avg_rh_median = safe_median(avg_rh),
-    
+
     .groups = "drop"
   )
 
@@ -1136,7 +758,7 @@ chapter1_data_objects <- list(
   cl_weekly_avg_by_season = cl_weekly_avg_by_season,
   sampling_dates = sampling_dates,
   logger_location_summary = logger_location_summary,
-  
+
   # Pack terra objects so they remain valid after saveRDS/readRDS
   pred_stack = terra::wrap(pred_stack, proxy = FALSE),
   island_boundary = terra::wrap(island_boundary),
@@ -1148,7 +770,7 @@ chapter1_data_objects <- list(
     combined_stack_wet_avg_weather,
     proxy = FALSE
   ),
-  
+
   forest_age_levels = forest_age_levels,
   spatial_predictor_vars = spatial_predictor_vars,
   weather_predictor_vars = weather_predictor_vars,

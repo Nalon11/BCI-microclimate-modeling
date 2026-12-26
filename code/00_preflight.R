@@ -1,7 +1,7 @@
 # Run from the project root before the computationally intensive workflow.
 required_packages <- c("here", "tidyverse", "lubridate", "terra", "dismo", "gbm",
                        "sf", "spdep", "lme4", "lmerTest", "broom.mixed",
-                       "performance", "viridis", "forcats", "tidytext", "corrplot",
+                       "performance", "viridis", "forcats", "tidytext",
                        "ggspatial", "ggnewscale", "scales")
 missing_packages <- required_packages[!vapply(required_packages, requireNamespace,
                                               quietly = TRUE, FUN.VALUE = logical(1))]

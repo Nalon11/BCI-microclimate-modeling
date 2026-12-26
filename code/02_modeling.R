@@ -1,7 +1,7 @@
-# Chapter 1: Modeling
+# Chapter 1: Statistical modeling
 #
-# This script fits the final boosted regression tree (BRT) models with external
-# spatial cross-validation and complementary edge/elevation mixed models.
+# Fit season-specific boosted regression trees (BRTs) with external spatial
+# cross-validation and complementary edge-distance/elevation mixed models.
 # Run code/01_data_cleaning_and_manipulation.R first.
 
 options(stringsAsFactors = FALSE)
@@ -59,7 +59,7 @@ model_source_data <- data_objects$microclimate_model_data
 predictor_vars    <- data_objects$model_predictor_vars
 
 # =============================================================================
-# 1. Final response-by-season model grid
+# 1. Response-by-season model grid
 # =============================================================================
 
 model_grid <- tibble::tribble(
@@ -546,15 +546,14 @@ print(top_predictors)
 # 4. Complementary edge-distance versus elevation mixed models
 # =============================================================================
 #
-# These maximum-likelihood models complement the BRTs by providing simple,
-# interpretable effect sizes. The three candidate specifications quantify:
+# Maximum-likelihood mixed models estimate the following landscape gradients:
 #   1. the total observed gradient associated with distance from the island edge;
 #   2. the gradient associated with elevation; and
 #   3. their conditional coefficients when both correlated predictors are fitted.
 #
 # This script only fits and saves the models. Coefficient extraction, model
 # comparisons, supplemental tables, and figures are created in
-# code/03_figure_creation.R. No vegetation-height interaction is included.
+# code/03_figure_creation.R.
 
 required_lmm_columns <- c(
   "Location_ID",

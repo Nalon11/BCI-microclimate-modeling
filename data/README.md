@@ -48,17 +48,17 @@ serialization; compare the scientific values rather than byte identity alone.
   its class lookup are included. Retain the original filenames. Source:
   Dalling and Hubbell (2009); Albrecht et al. (2017).
 - `spatial/boundary/BCIshape.shp` and its .shx, .dbf and .prj sidecars —
-  the study-area polygon used to delineate and map BCI. The original
-  boundary source is pending confirmation; keep the four components together.
+  the study-area polygon used to delineate and map BCI, digitized by Nolan
+  Clements for this study from an existing map. Keep the four components together.
 - `microclimate/attributes/location_scheme_lookup_final.csv` — the
   sampling-scheme and effort lookup used in the sampling-location figure,
   including the 1,662 logger-weeks before the analytical exclusions.
   Source: the authors' sampling records.
 
 These are the analytical inputs, not the original LiDAR point clouds or entire
-source spatial databases. The optional reconstruction switches in stage 01
-are FALSE by default; the original raw logger exports and forest-age vector
-source are not needed for the default workflow. The full predictor rasters
+source spatial databases. Stage 01 begins with the published observation
+checkpoint and aligned raster inputs; original device exports and the
+forest-age source vector are not required. The full predictor rasters
 cannot be replaced by the site-level covariate table in the Smithsonian record
 when regenerating island-wide predictions.
 
