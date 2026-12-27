@@ -3,9 +3,10 @@
 This inventory follows Table 1, the environmental-predictor methods and the
 supplemental methods of *Spatial patterns and environmental predictors of
 understory microclimate in a tropical forest fragment* (Clements and
-Robinson, manuscript D8). It identifies the source data underlying the exact
-analysis-ready inputs. Source dates and reference-year suffixes follow the
-manuscript. This is a data attribution file, not a license grant.
+Robinson). It identifies the source data underlying the analysis-ready inputs.
+Reference-year suffixes for the weather records follow the manuscript. Source
+licenses apply to the specified datasets; the repository software license does
+not supersede licenses on third-party data.
 
 ## Primary microclimate data
 
@@ -22,6 +23,8 @@ for the sampling-location figure.
 
 ## BCI Clearing weather-station input
 
+**Source license:** [Creative Commons Attribution 4.0 International (CC BY 4.0)](https://creativecommons.org/licenses/by/4.0/) for each of the five records below, as stated in its Data Set Usage Rights section (verified 26 December 2026).
+
 `data/weather/cl.data.rds` is the exact archived daily weather-station input
 used by the R scripts, rather than a new download from a potentially updated
 station record. The following are the source records cited in Table 1.
@@ -34,15 +37,20 @@ station record. The following are the source records cited in Table 1.
 | Paton, S. (2026c). BCI Clearing Electronic Precipitation. | [10.60635/C37S69](https://doi.org/10.60635/C37S69) | Precipitation |
 | Paton, S. (2026d). BCI Clearing Relative Humidity. | [10.60635/C3VH0V](https://doi.org/10.60635/C3VH0V) | Relative humidity |
 
-All five are Smithsonian Research Data Repository records. The manuscript also
-lists Paton, S. (2025b), *Barro Colorado Island, Clearing Weather Data*; no
-persistent URL is supplied in the manuscript for that reference.
+All five are Smithsonian Research Data Repository records created by Steven
+Paton, Smithsonian Tropical Research Institute (STRI). The manuscript also
+cites Paton, S. (2025b), *Barro Colorado Island, Clearing Weather Data* as a
+general weather-data reference; no persistent URL is supplied for it.
 
-The R workflow matches daily observations to Monday-based weeks. The
-2008–2026 interval is used for weekly weather predictors and seasonal-average
-weather covariates for the island-wide prediction surfaces, as implemented
-in stage 01. The daily weather file is additionally used for historical
-weather context in stage 03.
+The bundled `cl.data.rds` is the study's combined daily weather-station
+input (modified data, rather than the original downloads). Stage 01 converts
+dates, screens negative numeric values, derives days since measurable rain,
+and aggregates the daily series into Monday-based weeks. The 2008–2026
+interval supplies weekly weather predictors and seasonal-average weather
+covariates for island-wide prediction surfaces; stage 03 also uses the daily
+data for historical weather context. Credit: Steven Paton and STRI; original
+records linked above. Their CC BY 4.0 license permits sharing and adaptation
+with appropriate attribution, a license link, and identification of modifications.
 
 | Code variable | Derived predictor | Original source(s) |
 | --- | --- | --- |
@@ -53,19 +61,47 @@ weather context in stage 03.
 
 ## Spatial products
 
-The main LiDAR source cited in Table 1 is:
+### 2009 LiDAR digital terrain model (DTM)
 
-Dalling, J. W., and S. P. Hubbell (2009). *Barro Colorado Nature Monument –
-DTM LiDAR.* Smithsonian research data. [Source record, version 1](https://smithsonian.figshare.com/articles/dataset/Barro_Colorado_Nature_Monument_-_DTM_LiDAR/25843519/1).
+Dalling, J. W., and S. P. Hubbell (2024). *Barro Colorado Nature Monument –
+DTM LiDAR* [dataset, version 1]. Smithsonian Tropical Research Institute.
+[10.25573/data.25843519.v1](https://doi.org/10.25573/data.25843519.v1).
+The LiDAR acquisition took place in 2009 (the year used in the manuscript
+citation); the archived dataset was published in 2024.
 
-The supplemental methods identify the 2009 LiDAR digital terrain model,
-first LiDAR returns and LiDAR-derived stream data as the underlying sources.
-The exact separate identifiers for the first-return and stream products
-are not specified in the manuscript; the DTM citation is retained as used
-by the authors. The distributed GeoTIFFs are the final, aligned, derived
-analysis grids. This repository does not distribute the source point clouds.
+**Source license:** [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/),
+as recorded in the [DataCite registration for version 1](https://commons.datacite.org/doi.org/10.25573/data.25843519.v1)
+(verified 26 December 2026). The dataset is a 1 m digital terrain model
+derived from airborne LiDAR collected by Blom.
 
-Forest age source:
+**Requested acknowledgment:** We acknowledge STRI, National Science Foundation
+grant DEB0939907, J. Dalling, S. Hubbell, and S. DeWalt for funding acquisition
+of the LiDAR data, as specified in the dataset documentation.
+
+Elevation, slope, topographic position indices (TPI_10 and TPI_50), roughness,
+eastness, northness, topographic wetness index, and distance to major streams
+are derived from the 2009 DTM. The stream network is a DTM-derived layer,
+according to the authors. The resulting grids are resampled/aligned to the
+10 m analysis grid. CC BY 4.0 permits redistribution of these derivatives
+provided the source is credited, the license is linked and modifications
+are identified.
+
+### Forest structure derived from the 2009 LiDAR acquisition
+
+Canopy height was obtained by subtracting the DTM from the first-return
+LiDAR raster. Canopy height was summarized at 10 and 100 m resolutions, and
+canopy height standard deviation was computed over a 10 m neighborhood.
+Canopy closure above 5, 20 and 35 m was calculated from the proportions
+of LiDAR returns above these thresholds. The final GeoTIFFs contain the
+derived analysis grids rather than the original LiDAR point clouds or
+first-return product. They use the same 2009 acquisition cited above.
+
+The CC BY 4.0 license verified for the DTM covers its derivatives. The
+separate first-return raster and return-level inputs used for canopy
+structure have not been independently matched to a licensed source record;
+the DTM record alone does not establish licensing for those additional inputs.
+
+### Forest age
 
 Albrecht, L., R. F. Stallard, and E. K. V. Kalko (2017). Land use history and
 population dynamics of free-standing figs in a maturing forest. *PLOS ONE*
@@ -74,32 +110,35 @@ The original forest-age layer metadata names this article and identifies
 the layer as **BCI Forest Age 1927**. Figure 2 of the article
 ([10.1371/journal.pone.0177060.g002](https://doi.org/10.1371/journal.pone.0177060.g002))
 credits R. Stallard and D. Kinner (2002) for compiling the historical
-age map from the 1927 aerial photograph. The article is dedicated to the
-public domain under CC0; confirm the status of the separate geospatial source
-layer and its derived raster. The final raster was aligned to the elevation
-grid using categorical rasterization; the code/class lookup preserves the
+age map from the 1927 aerial photograph. The article and its published figure
+are dedicated to the public domain under
+[CC0](https://creativecommons.org/publicdomain/zero/1.0/). The source
+shapefile metadata identifies the article but does not state a separate
+license for the geospatial layer. Its license has not been independently
+verified. The final raster was aligned to the elevation grid using
+categorical rasterization; the code/class lookup preserves the
 five ordered age classes.
 
 ### Raster inventory (files under `data/spatial/predictors/`)
 
 | Filename | Predictor | Source |
 | --- | --- | --- |
-| `Elevation.tif` | Elevation (m) | Dalling and Hubbell 2009 |
-| `Slope.tif` | Slope | Derived from Dalling and Hubbell 2009 |
-| `TPI_1.tif` | Local-scale topographic position index (TPI_10, 10 × 10 m neighborhood) | Derived from Dalling and Hubbell 2009 |
-| `TPI_50.tif` | Broad-scale topographic position index (50 × 50 m neighborhood) | Derived from Dalling and Hubbell 2009 |
-| `Roughness.tif` | Topographic rugosity index | Derived from Dalling and Hubbell 2009 |
-| `Eastness.tif` | Eastness, transformed from aspect | Derived from Dalling and Hubbell 2009 |
-| `Northness.tif` | Northness, transformed from aspect | Derived from Dalling and Hubbell 2009 |
-| `EdgeDist.tif` | Euclidean distance to island edge (m) | Derived from Dalling and Hubbell 2009 |
-| `TWI.tif` | Topographic wetness index | Derived from Dalling and Hubbell 2009 |
-| `StreamDist.tif` | Euclidean distance to major streams (m) | Derived from Dalling and Hubbell 2009 |
-| `CanopyHeight_10.tif` | Canopy height at 10 × 10 m scale (m) | Derived from Dalling and Hubbell 2009 |
-| `CanopyHeight_100.tif` | Canopy height at 100 × 100 m scale (m), represented on the 10 m analysis grid | Derived from Dalling and Hubbell 2009 |
-| `CanopyHeightSD.tif` | Canopy-height standard deviation | Derived from Dalling and Hubbell 2009 |
-| `Closure5m.tif` | Percent canopy closure above 5 m | Derived from Dalling and Hubbell 2009 |
-| `Closure20m.tif` | Percent canopy closure above 20 m | Derived from Dalling and Hubbell 2009 |
-| `Closure35m.tif` | Percent canopy closure above 35 m | Derived from Dalling and Hubbell 2009 |
+| `Elevation.tif` | Elevation (m) | 2009 DTM, Dalling and Hubbell (2024), CC BY 4.0 |
+| `Slope.tif` | Slope | 2009 DTM, Dalling and Hubbell (2024), CC BY 4.0 |
+| `TPI_1.tif` | Local-scale topographic position index (TPI_10, 10 × 10 m neighborhood) | 2009 DTM, Dalling and Hubbell (2024), CC BY 4.0 |
+| `TPI_50.tif` | Broad-scale topographic position index (50 × 50 m neighborhood) | 2009 DTM, Dalling and Hubbell (2024), CC BY 4.0 |
+| `Roughness.tif` | Topographic rugosity index | 2009 DTM, Dalling and Hubbell (2024), CC BY 4.0 |
+| `Eastness.tif` | Eastness, transformed from aspect | 2009 DTM, Dalling and Hubbell (2024), CC BY 4.0 |
+| `Northness.tif` | Northness, transformed from aspect | 2009 DTM, Dalling and Hubbell (2024), CC BY 4.0 |
+| `EdgeDist.tif` | Euclidean distance to island edge (m) | Study-area island boundary (see below) |
+| `TWI.tif` | Topographic wetness index | 2009 DTM, Dalling and Hubbell (2024), CC BY 4.0 |
+| `StreamDist.tif` | Euclidean distance to major streams (m) | DTM-derived stream layer; 2009 DTM, Dalling and Hubbell (2024), CC BY 4.0 |
+| `CanopyHeight_10.tif` | Canopy height at 10 × 10 m scale (m) | 2009 LiDAR acquisition: DTM and first-return/return-level data (see forest structure section) |
+| `CanopyHeight_100.tif` | Canopy height at 100 × 100 m scale (m), represented on the 10 m analysis grid | 2009 LiDAR acquisition: DTM and first-return/return-level data (see forest structure section) |
+| `CanopyHeightSD.tif` | Canopy-height standard deviation | 2009 LiDAR acquisition: DTM and first-return/return-level data (see forest structure section) |
+| `Closure5m.tif` | Percent canopy closure above 5 m | 2009 LiDAR acquisition: DTM and first-return/return-level data (see forest structure section) |
+| `Closure20m.tif` | Percent canopy closure above 20 m | 2009 LiDAR acquisition: DTM and first-return/return-level data (see forest structure section) |
+| `Closure35m.tif` | Percent canopy closure above 35 m | 2009 LiDAR acquisition: DTM and first-return/return-level data (see forest structure section) |
 | `ForestAge.tif` | Categorical forest age | Albrecht et al. 2017; historical map credit Stallard and Kinner 2002 |
 
 `TPI_1` is the legacy filename/code column corresponding to the manuscript's
@@ -113,9 +152,10 @@ canopy grids are supplied, not recalculated using newer LiDAR.
 
 `data/spatial/boundary/BCIshape.shp` plus its .shx, .dbf and .prj components
 are the island outline digitized by Nolan Clements for this study from an
-existing map. The map used as the digitizing reference has not been identified
-in the available documentation; verify any applicable terms before public
-redistribution.
+existing map. The map used as the digitizing reference has not been
+identified in the available documentation. Its applicable terms are
+unverified. The derived
+`EdgeDist.tif` uses this island boundary.
 
 ### Optional regional context map
 
@@ -126,21 +166,18 @@ and [OpenStreetMap copyright and attribution](https://www.openstreetmap.org/copy
 Record the downloaded versions and required map attribution if using this map
 in the manuscript.
 
-## Redistribution status
+## Source-license summary
 
-The repository is prepared for private staging with the exact weather and
-spatial analysis inputs. The individual Smithsonian record licenses could not
-be independently confirmed during preparation of this inventory. Smithsonian
-Figshare's [general licensing guidance](https://confluence.si.edu/pages/viewpage.action?pageId=134086871)
-describes CC BY 4.0 as the default but does not establish the license of any
-specific record. Review each record for its actual license/rights statements.
-The PLOS article itself is CC0, but that does not establish the license of the
-separate source shapefile. The BCI boundary was digitized by Nolan Clements;
-the underlying map reference and any applicable conditions remain unconfirmed.
+| Source or derived products | License / status |
+| --- | --- |
+| Five Clearing weather-station source records and the combined daily weather input | CC BY 4.0; verified for all five published source records |
+| 2009 DTM; its terrain and DTM-derived stream-distance grids | CC BY 4.0; DTM source verified, stream derivation documented by authors |
+| Forest-structure grids (height, height variability, closure) | DTM CC BY 4.0; license for separate first-return/return-level inputs not independently verified |
+| Forest age raster | Published article/figure CC0; separate geospatial source license not independently verified |
+| Digitized BCI boundary and edge-distance grid | Authors' derived products; reference map and applicable terms not identified |
 
-Before making the repository public, record the terms for each original
-source/derived product and seek confirmation from data custodians where
-unclear. If a file cannot be redistributed, retain its citation, exact
-checksum, local placement and versioned access instructions, but exclude its
-bytes from public Git history. The code's software license must not be applied
-to third-party data.
+CC BY 4.0 permits sharing and adaptation with attribution, a link to the
+license, indication of modifications, and retention of required notices.
+Where a source license has not been independently established, confirmation
+from the relevant data custodian is needed before public redistribution.
+The software license applies to code, not to third-party data.

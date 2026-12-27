@@ -1,7 +1,5 @@
 # BCI microclimate modeling
 
-**Repository draft — end-to-end validation and third-party data redistribution review pending.**
-
 Reproducible R workflow for *Spatial patterns and environmental predictors of
 understory microclimate in a tropical forest fragment* (Nolan M. Clements and
 W. Douglas Robinson), Barro Colorado Island, Panama.
@@ -18,14 +16,18 @@ lookup. The original field observations and weekly analytical benchmark are
 retrieved from the Smithsonian DOI rather than duplicated on GitHub.
 
 See [data/SOURCES.md](data/SOURCES.md) for source credits, layer-by-layer
-provenance, and redistribution status. Confirm third-party redistribution terms
-before making the repository public. The code license does not license the data.
+provenance, and source-specific usage rights. Verified weather and terrain
+source licenses are CC BY 4.0; source terms not independently verified are
+identified there. Third-party data retain their respective source licenses.
 
 ## Environment
 
-Original recorded R version: 4.5.2 (Windows). Historical session-information
-files are in `docs/`. They are not a lockfile for the final figure workflow.
-Install the packages in the original workflow:
+The workflow was tested using R 4.5.2 on Windows. See
+[docs/session_info_models_tested.txt](docs/session_info_models_tested.txt) for
+the successful model-fitting session, including R and loaded package versions.
+Historical data-preparation and modeling session information is also provided
+in `docs/`. These records describe the tested environment; they are not
+a dependency lockfile. Install the analysis packages if needed:
 
 ```r
 install.packages(c("here", "tidyverse", "lubridate", "terra", "dismo", "gbm",
@@ -34,11 +36,9 @@ install.packages(c("here", "tidyverse", "lubridate", "terra", "dismo", "gbm",
   "scales", "geodata", "osmdata", "renv"))
 ```
 
-The optional broad-scale map downloads context data using geodata and osmdata;
-network access and source/attribution requirements apply. Use the original
-session info to reconcile package versions, then create a tested renv.lock on
-the analysis computer; do not claim the historical version list is an exact
-final dependency lock.
+The optional broad-scale map downloads context data using `geodata` and
+`osmdata`; network access and source attribution requirements apply. For
+replication, consult the recorded R and package versions.
 
 ## Run order
 
@@ -55,8 +55,8 @@ source("code/02_modeling.R")
 source("code/03_figure_creation.R")
 ```
 
-Run one stage at a time for the first validation run. `run_workflow.R` provides
-the same sequence. Model fitting is computationally expensive.
+Run one stage at a time or use `run_workflow.R` for the same sequence.
+Model fitting and island-wide spatial prediction are computationally expensive.
 
 If the canonical RDS is unavailable, obtain the Smithsonian observation CSV
 and create the expected schema using `code/00_import_smithsonian_csv.R`; the
@@ -81,7 +81,13 @@ See [docs/OUTPUTS.md](docs/OUTPUTS.md) for the complete figure and table index.
 The analysis-ready weather and spatial inputs are described in
 [data/SOURCES.md](data/SOURCES.md).
 
-## Scientific validation and citation
+## Workflow validation
+
+The authors completed a replication test in a local repository clone: weekly
+data passed the analytical benchmark comparison, all 16 BRTs and the
+complementary edge-distance/elevation mixed-effects models fit successfully,
+and figure and table generation completed. The generated figures were visually
+checked against the corresponding manuscript figures.
 
 The analysis benchmark has 1,625 logger-weeks (577 dry; 1,048 wet), 56 sampling
 locations, 17 static spatial predictors, deployment height and four weekly

@@ -15,4 +15,6 @@ are workflow utilities. The analysis starts from the published 15-minute
 observations ([DOI: 10.60635/C36W61](https://doi.org/10.60635/C36W61)), the exact
 weather input and aligned spatial predictor grids. Original device exports,
 source LiDAR point clouds and historical fitted model caches are not required.
-Historical R session information is provided for reference.
+The model-fitting environment for the successful replication test is recorded in
+[session_info_models_tested.txt](session_info_models_tested.txt). Historical R
+session information is also provided for reference.

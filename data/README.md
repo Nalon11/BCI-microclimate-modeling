@@ -46,7 +46,7 @@ serialization; compare the scientific values rather than byte identity alone.
   (10 m cells, UTM zone 17N / EPSG:32617; 610 columns × 568 rows as recorded in
   the archived predictor README). The final categorical forest age grid and
   its class lookup are included. Retain the original filenames. Source:
-  Dalling and Hubbell (2009); Albrecht et al. (2017).
+  Dalling and Hubbell (2024; 2009 LiDAR acquisition); Albrecht et al. (2017).
 - `spatial/boundary/BCIshape.shp` and its .shx, .dbf and .prj sidecars —
   the study-area polygon used to delineate and map BCI, digitized by Nolan
   Clements for this study from an existing map. Keep the four components together.
@@ -62,7 +62,7 @@ forest-age source vector are not required. The full predictor rasters
 cannot be replaced by the site-level covariate table in the Smithsonian record
 when regenerating island-wide predictions.
 
-**Redistribution status:** the exact weather and spatial inputs are prepared
-for inclusion in a private staging repository. Verify the original data
-licenses or obtain permission before public release, and record them in
-`SOURCES.md`. Attribution alone does not establish permission.
+**Source licenses:** the weather source records and digital terrain model
+are licensed under CC BY 4.0. See [SOURCES.md](SOURCES.md) for the source
+licenses, attribution, processing, and remaining source-specific licensing
+questions. The input manifest records file identifiers and source status.
