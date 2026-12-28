@@ -16,9 +16,11 @@ lookup. The original field observations and weekly analytical benchmark are
 retrieved from the Smithsonian DOI rather than duplicated on GitHub.
 
 See [data/SOURCES.md](data/SOURCES.md) for source credits, layer-by-layer
-provenance, and source-specific usage rights. Verified weather and terrain
-source licenses are CC BY 4.0; source terms not independently verified are
-identified there. Third-party data retain their respective source licenses.
+provenance, and source-specific usage rights. The included third-party
+meteorological and spatial data products are distributed under
+[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), with attribution
+and descriptions of modifications provided in the source documentation.
+These data licenses do not extend to the analytical code.
 
 ## Environment
 

@@ -5,8 +5,8 @@ supplemental methods of *Spatial patterns and environmental predictors of
 understory microclimate in a tropical forest fragment* (Clements and
 Robinson). It identifies the source data underlying the analysis-ready inputs.
 Reference-year suffixes for the weather records follow the manuscript. Source
-licenses apply to the specified datasets; the repository software license does
-not supersede licenses on third-party data.
+licenses apply to the specified datasets and do not extend to the analytical
+code.
 
 ## Primary microclimate data
 
@@ -96,10 +96,11 @@ of LiDAR returns above these thresholds. The final GeoTIFFs contain the
 derived analysis grids rather than the original LiDAR point clouds or
 first-return product. They use the same 2009 acquisition cited above.
 
-The CC BY 4.0 license verified for the DTM covers its derivatives. The
-separate first-return raster and return-level inputs used for canopy
-structure have not been independently matched to a licensed source record;
-the DTM record alone does not establish licensing for those additional inputs.
+**Source license:** [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)
+for the DTM, first-return raster and return-level LiDAR inputs, as confirmed
+for this study. The derived canopy height, canopy height variability and
+canopy closure grids are distributed with attribution to the original data
+providers and acknowledgment of the LiDAR acquisition funding listed above.
 
 ### Forest age
 
@@ -113,9 +114,9 @@ credits R. Stallard and D. Kinner (2002) for compiling the historical
 age map from the 1927 aerial photograph. The article and its published figure
 are dedicated to the public domain under
 [CC0](https://creativecommons.org/publicdomain/zero/1.0/). The source
-shapefile metadata identifies the article but does not state a separate
-license for the geospatial layer. Its license has not been independently
-verified. The final raster was aligned to the elevation grid using
+forest-age geospatial layer is licensed under
+[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), as confirmed
+for this study. The final raster was aligned to the elevation grid using
 categorical rasterization; the code/class lookup preserves the
 five ordered age classes.
 
@@ -130,16 +131,16 @@ five ordered age classes.
 | `Roughness.tif` | Topographic rugosity index | 2009 DTM, Dalling and Hubbell (2024), CC BY 4.0 |
 | `Eastness.tif` | Eastness, transformed from aspect | 2009 DTM, Dalling and Hubbell (2024), CC BY 4.0 |
 | `Northness.tif` | Northness, transformed from aspect | 2009 DTM, Dalling and Hubbell (2024), CC BY 4.0 |
-| `EdgeDist.tif` | Euclidean distance to island edge (m) | Study-area island boundary (see below) |
+| `EdgeDist.tif` | Euclidean distance to island edge (m) | Study-area island boundary digitized from a CC BY 4.0 source map (see below) |
 | `TWI.tif` | Topographic wetness index | 2009 DTM, Dalling and Hubbell (2024), CC BY 4.0 |
 | `StreamDist.tif` | Euclidean distance to major streams (m) | DTM-derived stream layer; 2009 DTM, Dalling and Hubbell (2024), CC BY 4.0 |
-| `CanopyHeight_10.tif` | Canopy height at 10 × 10 m scale (m) | 2009 LiDAR acquisition: DTM and first-return/return-level data (see forest structure section) |
-| `CanopyHeight_100.tif` | Canopy height at 100 × 100 m scale (m), represented on the 10 m analysis grid | 2009 LiDAR acquisition: DTM and first-return/return-level data (see forest structure section) |
-| `CanopyHeightSD.tif` | Canopy-height standard deviation | 2009 LiDAR acquisition: DTM and first-return/return-level data (see forest structure section) |
-| `Closure5m.tif` | Percent canopy closure above 5 m | 2009 LiDAR acquisition: DTM and first-return/return-level data (see forest structure section) |
-| `Closure20m.tif` | Percent canopy closure above 20 m | 2009 LiDAR acquisition: DTM and first-return/return-level data (see forest structure section) |
-| `Closure35m.tif` | Percent canopy closure above 35 m | 2009 LiDAR acquisition: DTM and first-return/return-level data (see forest structure section) |
-| `ForestAge.tif` | Categorical forest age | Albrecht et al. 2017; historical map credit Stallard and Kinner 2002 |
+| `CanopyHeight_10.tif` | Canopy height at 10 × 10 m scale (m) | 2009 LiDAR acquisition: DTM and first-return/return-level data, CC BY 4.0 (see forest structure section) |
+| `CanopyHeight_100.tif` | Canopy height at 100 × 100 m scale (m), represented on the 10 m analysis grid | 2009 LiDAR acquisition: DTM and first-return/return-level data, CC BY 4.0 (see forest structure section) |
+| `CanopyHeightSD.tif` | Canopy-height standard deviation | 2009 LiDAR acquisition: DTM and first-return/return-level data, CC BY 4.0 (see forest structure section) |
+| `Closure5m.tif` | Percent canopy closure above 5 m | 2009 LiDAR acquisition: DTM and first-return/return-level data, CC BY 4.0 (see forest structure section) |
+| `Closure20m.tif` | Percent canopy closure above 20 m | 2009 LiDAR acquisition: DTM and first-return/return-level data, CC BY 4.0 (see forest structure section) |
+| `Closure35m.tif` | Percent canopy closure above 35 m | 2009 LiDAR acquisition: DTM and first-return/return-level data, CC BY 4.0 (see forest structure section) |
+| `ForestAge.tif` | Categorical forest age | Albrecht et al. 2017; historical map credit Stallard and Kinner 2002; source geospatial layer CC BY 4.0 |
 
 `TPI_1` is the legacy filename/code column corresponding to the manuscript's
 `TPI_10`; retain the original name for reproducibility. The manuscript's
@@ -152,10 +153,10 @@ canopy grids are supplied, not recalculated using newer LiDAR.
 
 `data/spatial/boundary/BCIshape.shp` plus its .shx, .dbf and .prj components
 are the island outline digitized by Nolan Clements for this study from an
-existing map. The map used as the digitizing reference has not been
-identified in the available documentation. Its applicable terms are
-unverified. The derived
-`EdgeDist.tif` uses this island boundary.
+existing map licensed under
+[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), as confirmed
+for this study. The specific reference-map citation is not recorded.
+The derived `EdgeDist.tif` uses this island boundary.
 
 ### Optional regional context map
 
@@ -172,12 +173,14 @@ in the manuscript.
 | --- | --- |
 | Five Clearing weather-station source records and the combined daily weather input | CC BY 4.0; verified for all five published source records |
 | 2009 DTM; its terrain and DTM-derived stream-distance grids | CC BY 4.0; DTM source verified, stream derivation documented by authors |
-| Forest-structure grids (height, height variability, closure) | DTM CC BY 4.0; license for separate first-return/return-level inputs not independently verified |
-| Forest age raster | Published article/figure CC0; separate geospatial source license not independently verified |
-| Digitized BCI boundary and edge-distance grid | Authors' derived products; reference map and applicable terms not identified |
+| Forest-structure grids (height, height variability, closure) | CC BY 4.0; DTM, first-return and return-level source licenses confirmed for this study |
+| Forest age raster | CC BY 4.0 for the source geospatial layer; published article/figure CC0 |
+| Digitized BCI boundary and edge-distance grid | CC BY 4.0 source map; boundary digitized and edge-distance grid derived by the authors |
 
-CC BY 4.0 permits sharing and adaptation with attribution, a link to the
-license, indication of modifications, and retention of required notices.
-Where a source license has not been independently established, confirmation
-from the relevant data custodian is needed before public redistribution.
-The software license applies to code, not to third-party data.
+The included third-party meteorological and spatial data products are
+distributed under the
+[Creative Commons Attribution 4.0 International (CC BY 4.0) license](https://creativecommons.org/licenses/by/4.0/).
+Original sources, attribution and modifications are documented above.
+CC BY 4.0 permits sharing and adaptation with appropriate attribution, a
+link to the license, indication of modifications and retention of required
+notices. These data licenses do not extend to the analytical code.

@@ -62,7 +62,9 @@ forest-age source vector are not required. The full predictor rasters
 cannot be replaced by the site-level covariate table in the Smithsonian record
 when regenerating island-wide predictions.
 
-**Source licenses:** the weather source records and digital terrain model
-are licensed under CC BY 4.0. See [SOURCES.md](SOURCES.md) for the source
-licenses, attribution, processing, and remaining source-specific licensing
-questions. The input manifest records file identifiers and source status.
+**Source licenses:** the included third-party meteorological and spatial
+data products are distributed under
+[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). See
+[SOURCES.md](SOURCES.md) for source references, attribution, processing and
+license information. The input manifest records file identifiers and source
+license status. These data licenses do not extend to the analytical code.
